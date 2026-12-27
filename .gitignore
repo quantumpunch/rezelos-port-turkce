@@ -2,6 +2,13 @@
 # detection results). Not tracked: the game's files and anything extracted or
 # regenerated from them, the recordings, raw caches, tools and build output.
 
+# the packages made for players, the clips cut out for subtitling, and the Android app's signing key (android/derle.py):
+# whoever has the key can replace the app on a phone
+/release/
+/anime-sahneleri/
+/android/imza.jks
+/android/imza.txt
+
 # environments, dependencies, build output, local IDE / agent configs
 .venv/
 .claude/

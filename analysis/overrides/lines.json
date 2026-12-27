@@ -1,5 +1,5 @@
 {
-  "_doc": "Hand corrections to published chapter-1 data (2026-11-18, docs/notes/ch1-lock.md), applied by apply_detections.py after every detection overlay. 'scenes': a family's outfit for a whole scene (section, _src.scene). 'lines': published fields of one line, keyed by its first sighting (_src video, t) with scenario_id as a check; 'set' holds the fields, and a character set without a motion takes the line's motion over to the new model. Every entry says what the frames show. 'links': scene links, where a path ends in FINISH that the story carries on ('to': the line it continues with) or a false branch to remove ('drop': its target); lines are named as in 'lines'. Guide: docs/notes/manual-overrides.md. 'remove': lines to take out (a partly typed copy of the next line kept as a line by the build); transitions to it continue at its one successor, which takes its voice, music, sound effect and command slots where it has none. 'choices': a line the build did not read as a choice gets the options the recording shows (label, reply, target; 'route' for a 分岐発生 choice). A 'links' entry with 'finish' ends a path (the section's end, or a route continued in another section). 'scene_tags': lines the build put in the wrong scene (_src.scene): every line reachable from 'from' up to 'until' gets 'scene'. A 'choices' option may carry 'key' (an AdventureScenarioBranchCondition id) when the recording shows it locked.",
+  "_doc": "Hand corrections to published chapter-1 data (2026-11-18, docs/notes/ch1-lock.md), applied by apply_detections.py after every detection overlay. 'scenes': a family's outfit for a whole scene (section, _src.scene). 'lines': published fields of one line, keyed by its first sighting (_src video, t) with scenario_id as a check; 'set' holds the fields, and a character set without a motion takes the line's motion over to the new model. Every entry says what the frames show. 'links': scene links, where a path ends in FINISH that the story carries on ('to': the line it continues with) or a false branch to remove ('drop': its target); lines are named as in 'lines'. Guide: docs/notes/manual-overrides.md. 'remove': lines to take out (a partly typed copy of the next line kept as a line by the build); transitions to it continue at its one successor, which takes its voice, music, sound effect and command slots where it has none. 'choices': a line the build did not read as a choice gets the options the recording shows (label, reply, target; 'route' for a 分岐発生 choice). A 'links' entry with 'finish' ends a path (the section's end, or a route continued in another section). 'scene_tags': lines the build put in the wrong scene (_src.scene): every line reachable from 'from' up to 'until' gets 'scene'. A 'choices' option may carry 'key' (an AdventureScenarioBranchCondition id) when the recording shows it locked. 'remove' with 'cut' hands nothing on: a flow chart read as a line, or the replay of a choice the script no longer passes.",
   "scenes": [
     {
       "section": "ch001_s1006.json",
@@ -92326,6 +92326,159 @@
         "bg_picture": "adv_bg088c_roswaal"
       },
       "reason": "sb_fLKTFzGMxw8 442.33s: dark bedroom adv_bg088c_roswaal misclassified as adv_pic_107013"
+    },
+    {
+      "section": "ch002_s2712.json",
+      "scenario_id": 69,
+      "video": "sb_HVYbe8XHAmc",
+      "t": 229.5,
+      "set": {
+        "msg_character": "スバル"
+      },
+      "tag": "replay-order",
+      "reason": "Subaru declines the offer of 68; the name tab was read as ロズワール"
+    },
+    {
+      "section": "ch001_s1006.json",
+      "scenario_id": 5,
+      "video": "sb_62yh94R-XpI",
+      "t": 14.667,
+      "set": {
+        "bg_picture": "adv_bg031a_stealshop"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26. The scene is inside the depot; adv_bg175a_ground is a sand arena (its score, 0.60, is no match)."
+    },
+    {
+      "section": "ch001_s1006.json",
+      "scenario_id": 6,
+      "video": "sb_62yh94R-XpI",
+      "t": 22.0,
+      "set": {
+        "bg_picture": "adv_bg031a_stealshop"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26. The scene is inside the depot; adv_bg175a_ground is a sand arena (its score, 0.60, is no match)."
+    },
+    {
+      "section": "ch001_s1006.json",
+      "scenario_id": 57,
+      "video": "sb_62yh94R-XpI",
+      "t": 185.333,
+      "set": {
+        "bg_picture": "adv_bg031a_stealshop"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26. The scene is inside the depot; adv_bg175a_ground is a sand arena (its score, 0.60, is no match)."
+    },
+    {
+      "section": "ch001_s1006.json",
+      "scenario_id": 58,
+      "video": "sb_62yh94R-XpI",
+      "t": 187.5,
+      "set": {
+        "bg_picture": "adv_bg031a_stealshop"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26. The scene is inside the depot; adv_bg175a_ground is a sand arena (its score, 0.60, is no match)."
+    },
+    {
+      "section": "ch001_s1006.json",
+      "scenario_id": 227,
+      "video": "sb_62yh94R-XpI",
+      "t": 138.833,
+      "set": {
+        "bg_picture": "adv_bg031a_stealshop"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26. The scene is inside the depot; adv_bg175a_ground is a sand arena (its score, 0.60, is no match)."
+    },
+    {
+      "section": "ch001_s1006.json",
+      "scenario_id": 228,
+      "video": "sb_62yh94R-XpI",
+      "t": 34.167,
+      "set": {
+        "bg_picture": "adv_bg031a_stealshop"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26. The scene is inside the depot; adv_bg175a_ground is a sand arena (its score, 0.60, is no match)."
+    },
+    {
+      "section": "ch001_s1003.json",
+      "scenario_id": 42,
+      "video": "sb_f6PX-DVw2bo",
+      "t": 198.167,
+      "set": {
+        "bg_picture": "adv_bg010a_backstreet"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26."
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 316,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 1724.333,
+      "set": {
+        "bg_picture": "adv_bg027b_stealshop"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26."
+    },
+    {
+      "section": "ch001_s1029.json",
+      "scenario_id": 223,
+      "video": "sb_dPJL3kF3aGI",
+      "t": 1297.5,
+      "set": {
+        "bg_picture": "adv_bg031a_stealshop"
+      },
+      "tag": "playthrough",
+      "reason": "The place card reads 盗品蔵・昼; the picture was the great tree's plain."
+    },
+    {
+      "section": "ch001_s1029.json",
+      "scenario_id": 277,
+      "video": "sb_dPJL3kF3aGI",
+      "t": 867.0,
+      "set": {
+        "bg_picture": "adv_bg031b_stealshop"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26."
+    },
+    {
+      "section": "ch003_s3051.json",
+      "scenario_id": 165,
+      "video": "sb_m8Z4GhWTXSI",
+      "t": 653.667,
+      "set": {
+        "bg_picture": "adv_bg154a_prison"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26."
+    },
+    {
+      "section": "ch008_s8314.json",
+      "scenario_id": 69,
+      "text": "―――",
+      "set": {
+        "bg_picture": "adv_bg096d_roswaal"
+      },
+      "tag": "playthrough",
+      "reason": "No reading supports the background here and the lines around it are in one place; seen in the full playthrough of 2026-12-26."
+    },
+    {
+      "section": "ch914_s914018.json",
+      "scenario_id": 5,
+      "video": "st_SlpfGtTKYFQ",
+      "t": 29.167,
+      "set": {
+        "character": "rem_mizugi01"
+      },
+      "tag": "playthrough",
+      "reason": "The scene has her in her swimsuit; the maid dress was carried over from another section."
     }
   ],
   "links": [
@@ -92419,11 +92572,12 @@
       "video": "sb_HqK3QuLwwzk",
       "t": 610.33,
       "to": {
-        "scenario_id": 506,
+        "scenario_id": 502,
         "video": "sb_HqK3QuLwwzk",
-        "t": 620.17
+        "t": 598.5
       },
-      "reason": "A 全選択肢 replay reloaded the choice after this reply, so no recording carried the path on and the build ended it in FINISH. After the second wrong password Rom answers as on the other branch: 「お前さん、ふざけとるんじゃなかろうな」."
+      "reason": "Subaru corrects himself (「釣り針」だっけ？, sb_HqK3QuLwwzk 610.3 s) and the next question follows (502, 612.7 s)",
+      "tag": "replay-order"
     },
     {
       "section": "ch001_s1007.json",
@@ -92455,11 +92609,12 @@
       "video": "sb_2t1DbGJ84E4",
       "t": 864.0,
       "to": {
-        "scenario_id": 249,
-        "video": "sb_2t1DbGJ84E4",
-        "t": 869.83
+        "scenario_id": 174,
+        "video": "04__mvM4cpWQ48",
+        "t": 971.5
       },
-      "reason": "The recording goes on from this reply to 「あ、ちょっと待って…」 (sb_2t1DbGJ84E4 864 -> 870 s); the build lost the link and the line jumped to section 1009."
+      "reason": "The scene ends here: the flow chart (sb_2t1DbGJ84E4 867 s) marks 貧民街へと NEXT, scene 12, which opens on 174. (Until 2026-12-26 this led to 249, the reload of the choice at 147.)",
+      "tag": "replay-order"
     },
     {
       "section": "ch001_s1010.json",
@@ -92503,11 +92658,12 @@
       "video": "sb_W-_pxAGGUfw",
       "t": 445.67,
       "to": {
-        "scenario_id": 89,
+        "scenario_id": 115,
         "video": "03_ec0zpaCmzBI",
-        "t": 533.0
+        "t": 694.167
       },
-      "reason": "A 全選択肢 replay reloaded the choice after this reply, so no recording carried the path on and the build ended it in FINISH. Both branches go on with the narration after the fall into the waterway."
+      "reason": "誤魔化す ends scene 8 and goes on in scene 9 (115); only 荷物を心配する leads to scene 17 (the wiki: 誤魔化す->みんなで自己紹介？, 荷物を心配する->猫の聴覚; meeting フェリス is a challenge of its own, 10193). Until 2026-12-26 this led to 89, scene 17's opening.",
+      "tag": "replay-order"
     },
     {
       "section": "ch001_s1019.json",
@@ -95995,6 +96151,386 @@
       "scenario_id": 13776,
       "video": "st_CCHFmm5RuJ8",
       "t": 741.13
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 41,
+      "video": "04__mvM4cpWQ48",
+      "t": 208.167,
+      "to": {
+        "scenario_id": 114,
+        "video": "04__mvM4cpWQ48",
+        "t": 586.167
+      },
+      "tag": "replay-order",
+      "branch": 0,
+      "reason": "コインを出す ends scene 10: the flow chart follows (04__mvM4cpWQ48 211.5 s, sb_2t1DbGJ84E4 161 s) and both recorders reload the choice for スナックを出す. The build ran the reload on as one path, so the coin route also played the snack route and scene 18 (ミミVer.). The wiki: スナック->子猫娘, コイン->ハーフエルフ; scene 11 opens on 114"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 16,
+      "video": "04__mvM4cpWQ48",
+      "t": 98.5,
+      "to": {
+        "scenario_id": 44,
+        "video": "04__mvM4cpWQ48",
+        "t": 219.5
+      },
+      "tag": "replay-order",
+      "branch": 1,
+      "reason": "スナックを出す: 44-57 are the first recording's lines of this route; 232-245 are the second's copy"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 151,
+      "video": "04__mvM4cpWQ48",
+      "t": 804.5,
+      "to": {
+        "scenario_id": 174,
+        "video": "04__mvM4cpWQ48",
+        "t": 971.5
+      },
+      "tag": "replay-order",
+      "branch": 0,
+      "reason": "The scene ends here: the flow chart (04__mvM4cpWQ48 812 s, sb_2t1DbGJ84E4 852 s) marks 貧民街へと NEXT, scene 12, which opens on 174. 152 is the reload of the choice at 147"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 308,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 1749.667,
+      "to": {
+        "scenario_id": 310,
+        "video": "sb_HqK3QuLwwzk",
+        "t": 1761.5
+      },
+      "tag": "replay-order",
+      "branch": 1,
+      "reason": "生命の危機 is answered by 310 (sb_HqK3QuLwwzk 1763 -> 1770 s); 309 answers 凶悪な相手"
+    },
+    {
+      "section": "ch001_s1021.json",
+      "scenario_id": 48,
+      "video": "06_aoO02XVDRhw",
+      "t": 287.5,
+      "to": {
+        "scenario_id": 51,
+        "video": "06_aoO02XVDRhw",
+        "t": 309.667
+      },
+      "tag": "replay-order",
+      "branch": 0,
+      "reason": "聖金貨の価値 is answered by 51 (sb_oPKAPBefi2k 223 -> 231 s); 49 answers 徽章の価値"
+    },
+    {
+      "section": "ch001_s1029.json",
+      "scenario_id": 73,
+      "video": "06_aoO02XVDRhw",
+      "t": 925.167,
+      "to": {
+        "scenario_id": 76,
+        "video": "06_aoO02XVDRhw",
+        "t": 947.667
+      },
+      "tag": "replay-order",
+      "branch": 0,
+      "reason": "覚悟を固める goes straight to 「――あ？」 (sb_dPJL3kF3aGI 523 -> 536 s); the kick (74-75) belongs to 奇襲に転じる (553 -> 565 s)"
+    },
+    {
+      "section": "ch002_s2011.json",
+      "scenario_id": 29,
+      "video": "sb_AS9u2U5VF9o",
+      "t": 159.167,
+      "to": {
+        "scenario_id": 33,
+        "video": "sb_AS9u2U5VF9o",
+        "t": 186.833
+      },
+      "tag": "replay-order",
+      "branch": 1,
+      "reason": "懇願する is answered by 33; the recorder reloads the choice (32, sb_AS9u2U5VF9o 178.3 s) after 謝罪する (30-31)"
+    },
+    {
+      "section": "ch002_s2011.json",
+      "scenario_id": 31,
+      "video": "sb_AS9u2U5VF9o",
+      "t": 175.833,
+      "to": {
+        "scenario_id": 35,
+        "video": "sb_AS9u2U5VF9o",
+        "t": 196.833
+      },
+      "tag": "replay-order",
+      "branch": 0,
+      "reason": "Both answers end on Subaru's cry (31, 34) and go on with 35"
+    },
+    {
+      "section": "ch002_s2054.json",
+      "scenario_id": 114,
+      "video": "sb_3BlYbjjTCHQ",
+      "t": 431.167,
+      "to": {
+        "scenario_id": 117,
+        "video": "sb_3BlYbjjTCHQ",
+        "t": 446.667
+      },
+      "tag": "replay-order",
+      "branch": 1,
+      "reason": "具体的に names the curse already and goes straight to 「呪い？」 (sb_3BlYbjjTCHQ 452 -> 461 s); 115-116 answer 一般論で"
+    },
+    {
+      "section": "ch002_s2023.json",
+      "scenario_id": 85,
+      "video": "sb_fLKTFzGMxw8",
+      "t": 350.333,
+      "to": {
+        "scenario_id": 88,
+        "video": "sb_fLKTFzGMxw8",
+        "t": 366.667
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. The line repeats the other option's; go on after it"
+    },
+    {
+      "section": "ch002_s2032.json",
+      "scenario_id": 82,
+      "video": "sb_P0rg_Az-HfA",
+      "t": 293.5,
+      "to": {
+        "scenario_id": 85,
+        "video": "sb_P0rg_Az-HfA",
+        "t": 309.5
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. The line repeats the other option's; go on after it"
+    },
+    {
+      "section": "ch002_s2043.json",
+      "scenario_id": 60,
+      "video": "sb_R8Mp5TkYpsc",
+      "t": 264.5,
+      "to": {
+        "scenario_id": 63,
+        "video": "sb_R8Mp5TkYpsc",
+        "t": 281.5
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. The line repeats the other option's; go on after it"
+    },
+    {
+      "section": "ch002_s2051.json",
+      "scenario_id": 130,
+      "video": "sb_dqO70F1yzto",
+      "t": 567.833,
+      "to": {
+        "scenario_id": 133,
+        "video": "sb_dqO70F1yzto",
+        "t": 588.0
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. The line repeats the other option's; go on after it"
+    },
+    {
+      "section": "ch002_s2514.json",
+      "scenario_id": 147,
+      "video": "sb_qmCiKlU5G-k",
+      "t": 566.333,
+      "to": {
+        "scenario_id": 150,
+        "video": "sb_qmCiKlU5G-k",
+        "t": 583.167
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. The line repeats the other option's; go on after it"
+    },
+    {
+      "section": "ch002_s2611.json",
+      "scenario_id": 62,
+      "video": "sb_54J6MmBTP44",
+      "t": 362.0,
+      "to": {
+        "scenario_id": 65,
+        "video": "sb_54J6MmBTP44",
+        "t": 384.5
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. The line repeats the other option's; go on after it"
+    },
+    {
+      "section": "ch002_s2913.json",
+      "scenario_id": 12,
+      "video": "sb_zwwytIXdZ1k",
+      "t": 47.333,
+      "to": {
+        "scenario_id": 16,
+        "video": "sb_zwwytIXdZ1k",
+        "t": 68.167
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. The line repeats the other option's; go on after it"
+    },
+    {
+      "section": "ch004_s4091.json",
+      "scenario_id": 39,
+      "video": "sb_lxQmAFqKxgc",
+      "t": 250.5,
+      "to": {
+        "scenario_id": 43,
+        "video": "sb_lxQmAFqKxgc",
+        "t": 268.0
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. The line repeats the other option's; go on after it"
+    },
+    {
+      "section": "ch004_s4032.json",
+      "scenario_id": 189,
+      "video": "sb_S1WSCHa-gCg",
+      "t": 878.333,
+      "to": {
+        "scenario_id": 79485,
+        "video": "sb_S1WSCHa-gCg",
+        "t": 913.73
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. The line repeats the other option's; go on after it"
+    },
+    {
+      "section": "ch002_s2062.json",
+      "scenario_id": 194,
+      "video": "sb_SGtq6Sy3SQM",
+      "t": 764.667,
+      "to": {
+        "scenario_id": 195,
+        "video": "sb_SGtq6Sy3SQM",
+        "t": 771.167
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. Subaru's thought (195) follows either cry; the join is inferred"
+    },
+    {
+      "section": "ch002_s2517.json",
+      "scenario_id": 78,
+      "video": "sb_ilp3zN26koc",
+      "t": 278.833,
+      "to": {
+        "scenario_id": 73869,
+        "video": "sb_ilp3zN26koc",
+        "t": 295.73
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. Ram gives in either way (73869, 80); the join is inferred"
+    },
+    {
+      "section": "ch008_s8021.json",
+      "scenario_id": 159,
+      "video": "st_iwBQKbhk2E4",
+      "t": 807.333,
+      "to": {
+        "scenario_id": 160,
+        "video": "st_MMHxCLVyrzs",
+        "t": 821.167
+      },
+      "tag": "replay-cut",
+      "reason": "The recorder reloaded the choice here, so the path stopped in FINISH and the rest of the section was lost to this option. st_iw2 goes on with 160 (817 s)"
+    },
+    {
+      "section": "ch004_s4012.json",
+      "scenario_id": 65,
+      "video": "sb_m4fRqljqZps",
+      "t": 402.333,
+      "drop": {
+        "scenario_id": 67,
+        "video": "sb_m4fRqljqZps",
+        "t": 454.667
+      },
+      "branch": 1,
+      "tag": "replay-order",
+      "reason": "The other option has its own copy of this line now"
+    },
+    {
+      "section": "ch004_s4032.json",
+      "scenario_id": 99,
+      "video": "sb_S1WSCHa-gCg",
+      "t": 498.833,
+      "drop": {
+        "scenario_id": 275,
+        "video": "sb_S1WSCHa-gCg",
+        "t": 532.667
+      },
+      "branch": 1,
+      "tag": "replay-order",
+      "reason": "The other option has its own copy of this line now"
+    },
+    {
+      "section": "ch004_s4112.json",
+      "scenario_id": 390,
+      "video": "sb_FRVIct88s08",
+      "t": 437.667,
+      "drop": {
+        "scenario_id": 439,
+        "video": "sb_FRVIct88s08",
+        "t": 487.167
+      },
+      "branch": 1,
+      "tag": "replay-order",
+      "reason": "The other option has its own copy of this line now"
+    },
+    {
+      "section": "ch002_s2611.json",
+      "scenario_id": 6,
+      "video": "sb_54J6MmBTP44",
+      "t": 24.667,
+      "drop": {
+        "scenario_id": 103,
+        "video": "sb_54J6MmBTP44",
+        "t": 51.333
+      },
+      "branch": 1,
+      "tag": "replay-order",
+      "reason": "The other option has its own copy of this line now"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 498,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 581.0,
+      "to": {
+        "scenario_id": 501,
+        "video": "sb_HqK3QuLwwzk",
+        "t": 591.167
+      },
+      "tag": "replay-order",
+      "branch": 0,
+      "reason": "The next question follows (582.8 s, 499, the same line)"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 62,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 309.333,
+      "to": {
+        "scenario_id": 64,
+        "video": "sb_HqK3QuLwwzk",
+        "t": 348.0
+      },
+      "tag": "replay-order",
+      "branch": 0,
+      "reason": "力づけられる is answered by 64 (sb_HqK3QuLwwzk 332 -> 348 s). 63 answers the other option of a choice before 61 whose own line was not read (291-296 s: 安心する -> 61; 313-318 s: 乗っかる -> 63)"
+    },
+    {
+      "section": "ch911_s911117.json",
+      "scenario_id": 2,
+      "video": "st_XMAyau6cUKY",
+      "t": 8.333,
+      "drop": {
+        "scenario_id": 25,
+        "video": "st_XMAyau6cUKY",
+        "t": 96.167
+      },
+      "branch": 1,
+      "tag": "replay-order",
+      "reason": "The last laugh has its own copy of this line now"
     }
   ],
   "remove": [
@@ -98981,6 +99517,312 @@
       "video": "st_qBxWL7TPh0k",
       "t": 878.0,
       "reason": "speaker-name-tab-only phantom ('ディーラー') before #124 ('――お客様、失礼します！')"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 42,
+      "video": "04__mvM4cpWQ48",
+      "t": 211.5,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The game's flow chart (shown when a scene ends) read as a line: the scene title, not a line of the script"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 43,
+      "video": "04__mvM4cpWQ48",
+      "t": 214.833,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The reload of the choice at 16 (04__mvM4cpWQ48 214.8 s)"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 232,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 171.333,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 233,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 176.667,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 234,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 180.5,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 235,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 183.5,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 236,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 185.667,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 237,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 188.5,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 238,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 192.167,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 239,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 194.0,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 240,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 195.333,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 241,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 198.5,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 242,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 200.833,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 243,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 202.167,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 244,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 204.333,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 245,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 206.667,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The second recording's copy of 44-57, which スナックを出す now leads to"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 152,
+      "video": "04__mvM4cpWQ48",
+      "t": 815.0,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The reload of the choice at 147 (04__mvM4cpWQ48 815 s)"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 249,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 869.833,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The reload of the choice at 147 in the second recording and its copy of 153-156"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 250,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 878.167,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The reload of the choice at 147 in the second recording and its copy of 153-156"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 251,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 882.667,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The reload of the choice at 147 in the second recording and its copy of 153-156"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 252,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 887.5,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The reload of the choice at 147 in the second recording and its copy of 153-156"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 253,
+      "video": "sb_2t1DbGJ84E4",
+      "t": 891.5,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The reload of the choice at 147 in the second recording and its copy of 153-156"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 41,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 175.167,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The game's flow chart (shown when a scene ends) read as a line: the scene title, not a line of the script"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 503,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 599.833,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The reload of the question at 501 (sb_HqK3QuLwwzk 599.8 s)"
+    },
+    {
+      "section": "ch002_s2011.json",
+      "scenario_id": 32,
+      "video": "sb_AS9u2U5VF9o",
+      "t": 178.333,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The reload of the choice at 29"
+    },
+    {
+      "section": "ch001_s1002.json",
+      "scenario_id": 280,
+      "video": "05_XBX05ziMNiU",
+      "t": 823.167,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The game's flow chart (shown when a scene ends) read as a line: the scene title, not a line of the script"
+    },
+    {
+      "section": "ch001_s1002.json",
+      "scenario_id": 306,
+      "video": "05_XBX05ziMNiU",
+      "t": 992.167,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The game's flow chart (shown when a scene ends) read as a line: the scene title, not a line of the script"
+    },
+    {
+      "section": "ch001_s1041.json",
+      "scenario_id": 35,
+      "video": "sb_IP058TxVCCQ",
+      "t": 168.5,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The game's flow chart (shown when a scene ends) read as a line: the scene title, not a line of the script"
+    },
+    {
+      "section": "ch001_s1045.json",
+      "scenario_id": 125,
+      "video": "sb_GSQbZ7Wsvuc",
+      "t": 443.167,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The game's flow chart (shown when a scene ends) read as a line: the scene title, not a line of the script"
+    },
+    {
+      "section": "ch002_s2021.json",
+      "scenario_id": 65,
+      "video": "sb_PSH1UjNO6uw",
+      "t": 263.667,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The game's flow chart (shown when a scene ends) read as a line: the scene title, not a line of the script"
+    },
+    {
+      "section": "ch002_s2511.json",
+      "scenario_id": 154,
+      "video": "sb_9Q6Wd_Gzd6I",
+      "t": 622.0,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The game's flow chart (shown when a scene ends) read as a line: the scene title, not a line of the script"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 499,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 582.833,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The next question's first showing and the reload of the one at 496 (sb_HqK3QuLwwzk 582.8, 584.3 s)"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 500,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 584.333,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The next question's first showing and the reload of the one at 496 (sb_HqK3QuLwwzk 582.8, 584.3 s)"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 63,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 320.667,
+      "cut": true,
+      "tag": "replay-order",
+      "reason": "The answer to an option the script does not hold (see 62)"
     }
   ],
   "choices": [
@@ -102370,7 +103212,7 @@
       "options": [
         {
           "label": "カルステン家",
-          "reply": "うん、公爵ってすごーく偉い、\n立派なお家なんだから",
+          "reply": "カルステン公爵さんだっけ？",
           "to": {
             "scenario_id": 21,
             "video": "st_O0UYyUx6PJI",
@@ -102379,7 +103221,7 @@
         },
         {
           "label": "ホーシン商会",
-          "reply": "うん、すごーく大きい商会の人たち",
+          "reply": "ホーシン商会だっけ？",
           "to": {
             "scenario_id": 137,
             "video": "st_OR5gepMXXPI",
@@ -102388,7 +103230,7 @@
           "key": 102601
         }
       ],
-      "reason": "Route choice read as a plain fork with no labels: st_O0UYyUx6PJI 127 s shows ホーシン商会 (left) and カルステン家 (right) under 「…ロズっちが書状を送ったのは、…カルステン公爵さんだっけ？」; O0UY takes カルステン家 (Emilia 21, then Crusch's house, scene 5010), OR5g takes ホーシン商会 (the banner Fルート:ユリウスへ移行 at 140.5 s, line 136, then 137 and the 商会 scene 4010 at 357 s). The key 102601 (OVA第1弾「商会と最優」の鍵, medal exchange) opens ホーシン商会; the scene 4010 is 40 lines on, past the key search's 8.",
+      "reason": "Route choice read as a plain fork with no labels: st_O0UYyUx6PJI 127 s shows ホーシン商会 (left) and カルステン家 (right) under 「…ロズっちが書状を送ったのは、…カルステン公爵さんだっけ？」; O0UY takes カルステン家 (Emilia 21, then Crusch's house, scene 5010), OR5g takes ホーシン商会 (the banner Fルート:ユリウスへ移行 at 140.5 s, line 136, then 137 and the 商会 scene 4010 at 357 s). The key 102601 (OVA第1弾「商会と最優」の鍵, medal exchange) opens ホーシン商会; the scene 4010 is 40 lines on, past the key search's 8. (2026-12-26: the replies held Emilia's answers, 21 and 137, so each played twice; カルステン's is the one read at 127 s, ホーシン's is written after it.)",
       "tag": "ch7-choice"
     },
     {
@@ -103041,6 +103883,414 @@
         }
       ],
       "reason": "sb_1Jya0zYLZ0o 270.5-273.5s frames: fix garbled right choice label"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scenario_id": 147,
+      "video": "04__mvM4cpWQ48",
+      "t": 762.667,
+      "route": true,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "現場が大事",
+          "reply": "ここは捜査の基本。\n現場百回ってやつだ！",
+          "to": {
+            "scenario_id": 148,
+            "video": "04__mvM4cpWQ48",
+            "t": 775.333
+          }
+        },
+        {
+          "label": "他人に頼る",
+          "reply": "今さらだけど、警察……こっちだと衛兵か？\nそういう人たちに頼んで捜索してもらう、\nってのはどうだ？",
+          "to": {
+            "scenario_id": 153,
+            "video": "04__mvM4cpWQ48",
+            "t": 824.0
+          }
+        }
+      ],
+      "reason": "a route choice (分岐発生) the build missed: labels and replies in the raw readings (04__mvM4cpWQ48 762.7 and 815.0 s, sb_2t1DbGJ84E4 820.8 and 869.8 s), 「本編:ユリウスVer.へ移行」 after the second. The wiki: 現場が大事->選択肢4, 他人に頼る->おまわりさんに相談 (scene 19)"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 501,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 591.167,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "「釣り針」",
+          "reply": "「釣り針」",
+          "gain": [
+            4,
+            12,
+            0,
+            4
+          ],
+          "to": {
+            "scenario_id": 502,
+            "video": "sb_HqK3QuLwwzk",
+            "t": 598.5
+          }
+        },
+        {
+          "label": "「くそったれ」",
+          "reply": "「くそったれ」",
+          "to": {
+            "scenario_id": 504,
+            "video": "sb_HqK3QuLwwzk",
+            "t": 607.0
+          }
+        }
+      ],
+      "reason": "The right password goes on to the next question (502, sb_HqK3QuLwwzk 598.5 s); the recorder reloads the question (599.8 s) and 「くそったれ」 gets 「なんじゃと？　もういっぺん言うてみい」 (504, 607 s)"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 502,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 598.5,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "「毒」",
+          "reply": "「毒」",
+          "to": {
+            "scenario_id": 506,
+            "video": "sb_HqK3QuLwwzk",
+            "t": 620.167
+          }
+        },
+        {
+          "label": "「くそったれ」",
+          "reply": "「くそったれ」",
+          "to": {
+            "scenario_id": 508,
+            "video": "sb_HqK3QuLwwzk",
+            "t": 628.333
+          }
+        }
+      ],
+      "reason": "The wrong password gets 「お前さん、ふざけとるんじゃなかろうな？」 (506, sb_HqK3QuLwwzk 612.7 -> 620 s); the question is reloaded (630.8 s) and 「くそったれ」 goes on to 508 (640.5 s). The build had them the other way about and read 毒 as A"
+    },
+    {
+      "section": "ch004_s4012.json",
+      "scenario_id": 63,
+      "video": "sb_m4fRqljqZps",
+      "t": 382.0,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "すでに十分した",
+          "reply": "嫌な思いならすでに十分したんですけど！",
+          "to": {
+            "scenario_id": 64,
+            "video": "sb_m4fRqljqZps",
+            "t": 394.167
+          }
+        },
+        {
+          "label": "嫌な思いって？",
+          "reply": "嫌な思いするってなんで？\n何か気遣ってくれてる？",
+          "to": {
+            "scenario_id": 495,
+            "video": "sb_m4fRqljqZps",
+            "t": 426.333
+          },
+          "gain": [
+            0,
+            0,
+            0,
+            5
+          ]
+        }
+      ],
+      "reason": "The answers were attached the wrong way about: 64 is the bad time he has already had, 495-496 answer why it would be unpleasant. The points follow the lines they were read on (497)"
+    },
+    {
+      "section": "ch004_s4091.json",
+      "scenario_id": 61,
+      "video": "sb_lxQmAFqKxgc",
+      "t": 340.0,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "レムのおかげ",
+          "reply": "そうだな、しいて言うなら",
+          "to": {
+            "scenario_id": 87,
+            "video": "sb_lxQmAFqKxgc",
+            "t": 374.333
+          }
+        },
+        {
+          "label": "いろいろあった",
+          "reply": "そうだな、しいて言えば",
+          "to": {
+            "scenario_id": 62,
+            "video": "sb_lxQmAFqKxgc",
+            "t": 361.5
+          },
+          "gain": [
+            0,
+            0,
+            20,
+            0
+          ]
+        }
+      ],
+      "reason": "The answers were attached the wrong way about: 「誰かさんのおかげだな」 (87) is レムのおかげ, 「ちょっとマシな男になったんだよ」 (62) いろいろあった (sb_lxQmAFqKxgc 354 -> 361 s, 366 -> 374 s). The points follow the lines they were read on (62-63)"
+    },
+    {
+      "section": "ch008_s8054.json",
+      "scenario_id": 16,
+      "video": "st_nLjYjjMP_UI",
+      "t": 89.833,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "汚い手を使う",
+          "reply": "ああ……こんなことしたくはないですが、\nヴィルヘルムさん、お願いします",
+          "to": {
+            "scenario_id": 161,
+            "video": "st_BGO1UxEZUQY",
+            "t": 100.167
+          },
+          "gain": [
+            0,
+            400,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "正々堂々……？",
+          "reply": "こうなったら、タルコと戦うしかないか……？",
+          "to": {
+            "scenario_id": 17,
+            "video": "st_nLjYjjMP_UI",
+            "t": 98.333
+          },
+          "gain": [
+            500,
+            400,
+            0,
+            0
+          ]
+        }
+      ],
+      "reason": "The answers were attached the wrong way about: 「――承知！」 (161) answers お願いします, 17-21 argue against fighting タルコ head-on. choice_text.json reads 正々堂々's reply in st_nLjYjjMP_UI, which goes on to 17. The points follow the recordings"
+    },
+    {
+      "section": "ch008_s8032.json",
+      "scenario_id": 131,
+      "video": "st_z9e11gSdk7o",
+      "t": 827.833,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "怒る",
+          "reply": "おい、こっちは本気で\n王様を目指してるんですけど――",
+          "to": {
+            "scenario_id": 200,
+            "video": "st_oDhFHYesAqI",
+            "t": 841.333
+          }
+        },
+        {
+          "label": "売り込む",
+          "reply": "傑作って言うなら、\nぜひとも清き一票を賜りたいもんだな",
+          "to": {
+            "scenario_id": 132,
+            "video": "st_z9e11gSdk7o",
+            "t": 839.0
+          }
+        }
+      ],
+      "reason": "The labels stood by the other option's reply: 「清き一票を賜りたい」 is the sales pitch (売り込む), 「こっちは本気で」 the angry one, whose label was read as 恐る. The replies and their answers were right together. The reply's two lines were read in the wrong order"
+    },
+    {
+      "section": "ch001_s1045.json",
+      "scenario_id": 168,
+      "video": "sb_GSQbZ7Wsvuc",
+      "t": 753.5,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "君の名前を教えてほしい",
+          "reply": "君の名前を教えてほしい",
+          "to": {
+            "scenario_id": 169,
+            "video": "sb_GSQbZ7Wsvuc",
+            "t": 771.0
+          }
+        },
+        {
+          "label": "君の名前は？",
+          "reply": "君の名前は？",
+          "to": {
+            "scenario_id": 169,
+            "video": "sb_GSQbZ7Wsvuc",
+            "t": 771.0
+          }
+        }
+      ],
+      "reason": "A choice the build missed: the raw reading of the line shows both options (archive/ocr_units); without them Subaru's wish was never spoken. The labels are the replies; one answer follows both"
+    },
+    {
+      "section": "ch001_s1046.json",
+      "scenario_id": 156,
+      "video": "sb_2PaYCjjCuDM",
+      "t": 610.833,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "君の名前を教えてほしい",
+          "reply": "君の名前を教えてほしい",
+          "to": {
+            "scenario_id": 157,
+            "video": "sb_2PaYCjjCuDM",
+            "t": 620.833
+          }
+        },
+        {
+          "label": "君の名前は？",
+          "reply": "君の名前は？",
+          "to": {
+            "scenario_id": 157,
+            "video": "sb_2PaYCjjCuDM",
+            "t": 620.833
+          }
+        }
+      ],
+      "reason": "A choice the build missed: the raw reading of the line shows both options (archive/ocr_units); without them Subaru's wish was never spoken. The labels are the replies; one answer follows both"
+    },
+    {
+      "section": "ch001_s1047.json",
+      "scenario_id": 169,
+      "video": "sb_A4pU8llv3cU",
+      "t": 456.833,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "君の名前を教えてほしい",
+          "reply": "君の名前を教えてほしい",
+          "to": {
+            "scenario_id": 170,
+            "video": "sb_A4pU8llv3cU",
+            "t": 466.333
+          }
+        },
+        {
+          "label": "君の名前は？",
+          "reply": "君の名前は？",
+          "to": {
+            "scenario_id": 170,
+            "video": "sb_A4pU8llv3cU",
+            "t": 466.333
+          }
+        }
+      ],
+      "reason": "A choice the build missed: the raw reading of the line shows both options (archive/ocr_units); without them Subaru's wish was never spoken. The labels are the replies; one answer follows both"
+    },
+    {
+      "section": "ch001_s1048.json",
+      "scenario_id": 312,
+      "video": "sb_vg9Hak9cjxA",
+      "t": 1187.167,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "君の名前を教えてほしい",
+          "reply": "君の名前を教えてほしい",
+          "to": {
+            "scenario_id": 313,
+            "video": "sb_vg9Hak9cjxA",
+            "t": 1197.0
+          }
+        },
+        {
+          "label": "君の名前は？",
+          "reply": "君の名前は？",
+          "to": {
+            "scenario_id": 313,
+            "video": "sb_vg9Hak9cjxA",
+            "t": 1197.0
+          }
+        }
+      ],
+      "reason": "A choice the build missed: the raw reading of the line shows both options (archive/ocr_units); without them Subaru's wish was never spoken. The labels are the replies; one answer follows both"
+    },
+    {
+      "section": "ch001_s1049.json",
+      "scenario_id": 110,
+      "video": "sb_dHJ7DsjagwE",
+      "t": 459.667,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "君の名前を教えてほしい",
+          "reply": "君の名前を教えてほしい",
+          "to": {
+            "scenario_id": 111,
+            "video": "sb_dHJ7DsjagwE",
+            "t": 470.333
+          }
+        },
+        {
+          "label": "君の名前は？",
+          "reply": "君の名前は？",
+          "to": {
+            "scenario_id": 111,
+            "video": "sb_dHJ7DsjagwE",
+            "t": 470.333
+          }
+        }
+      ],
+      "reason": "A choice the build missed: the raw reading of the line shows both options (archive/ocr_units); without them Subaru's wish was never spoken. The labels are the replies; one answer follows both"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scenario_id": 496,
+      "video": "sb_HqK3QuLwwzk",
+      "t": 572.167,
+      "taken": 0,
+      "tag": "replay-order",
+      "options": [
+        {
+          "label": "「毒」",
+          "reply": "「毒」",
+          "to": {
+            "scenario_id": 501,
+            "video": "sb_HqK3QuLwwzk",
+            "t": 591.167
+          }
+        },
+        {
+          "label": "「釣り針」",
+          "reply": "「釣り針」",
+          "to": {
+            "scenario_id": 497,
+            "video": "sb_HqK3QuLwwzk",
+            "t": 579.0
+          }
+        }
+      ],
+      "reason": "A choice the build missed (sb_HqK3QuLwwzk 572 and 584 s): the wrong password gets 497-498, the right one goes on to the next question"
     }
   ],
   "scene_tags": [
@@ -103264,6 +104514,166 @@
       },
       "tag": "t2-1002-routes",
       "reason": "444 is the reply line right before scene 34 card (sb_67a3cQQTxGQ 1982.2s); needed so key 103302 (scene 2->34) locks option 1"
+    },
+    {
+      "section": "ch001_s1010.json",
+      "scene": 11,
+      "from": {
+        "scenario_id": 221,
+        "video": "sb_2t1DbGJ84E4",
+        "t": 864.0
+      },
+      "until": {
+        "scenario_id": 221,
+        "video": "sb_2t1DbGJ84E4",
+        "t": 864.0
+      },
+      "tag": "replay-order",
+      "reason": "The reply is still in scene 11 (the flow chart follows it); scene 12 opens on 174"
+    },
+    {
+      "section": "ch001_s1019.json",
+      "scene": 5,
+      "from": {
+        "scenario_id": 68,
+        "video": "03_ec0zpaCmzBI",
+        "t": 410.167
+      },
+      "until": {
+        "scenario_id": 69,
+        "video": "03_ec0zpaCmzBI",
+        "t": 414.5
+      },
+      "tag": "replay-order",
+      "reason": "The answers to 酒場へ are still in scene 5; scene 8 opens on 70"
+    },
+    {
+      "section": "ch001_s1004.json",
+      "scene": 2,
+      "from": {
+        "scenario_id": 464,
+        "video": "sb_HqK3QuLwwzk",
+        "t": 445.0
+      },
+      "until": {
+        "scenario_id": 464,
+        "video": "sb_HqK3QuLwwzk",
+        "t": 445.0
+      },
+      "tag": "replay-order",
+      "reason": "The answer to とにかく武器 is still in scene 2; scene 51 opens on 465"
+    },
+    {
+      "section": "ch001_s1029.json",
+      "scene": 9,
+      "from": {
+        "scenario_id": 110,
+        "video": "sb_dPJL3kF3aGI",
+        "t": 810.167
+      },
+      "until": {
+        "scenario_id": 110,
+        "video": "sb_dPJL3kF3aGI",
+        "t": 810.167
+      },
+      "tag": "replay-order",
+      "reason": "The answer to 理由は言わない is still in scene 9; scene 57 opens on 111"
+    },
+    {
+      "section": "ch001_s1002.json",
+      "scene": 36,
+      "from": {
+        "scenario_id": 548,
+        "video": "sb_67a3cQQTxGQ",
+        "t": 2361.167
+      },
+      "until": {
+        "scenario_id": 548,
+        "video": "sb_67a3cQQTxGQ",
+        "t": 2361.167
+      },
+      "tag": "replay-order",
+      "reason": "Rom's answer is still in scene 36; scene 37 opens on 555"
+    },
+    {
+      "section": "ch001_s1045.json",
+      "scene": 57,
+      "from": {
+        "scenario_id": 143,
+        "video": "sb_GSQbZ7Wsvuc",
+        "t": 529.667
+      },
+      "until": {
+        "scenario_id": 143,
+        "video": "sb_GSQbZ7Wsvuc",
+        "t": 529.667
+      },
+      "tag": "replay-order",
+      "reason": "The answer to 同意だ is still in scene 57; scene 58 opens on 145"
+    },
+    {
+      "section": "ch002_s2021.json",
+      "scene": 20,
+      "from": {
+        "scenario_id": 118,
+        "video": "sb_PSH1UjNO6uw",
+        "t": 514.5
+      },
+      "until": {
+        "scenario_id": 121,
+        "video": "sb_PSH1UjNO6uw",
+        "t": 523.0
+      },
+      "tag": "replay-order",
+      "reason": "The answers to エミリアたん are still in scene 20; scene 9010 opens on 122"
+    },
+    {
+      "section": "ch002_s2041.json",
+      "scene": 10,
+      "from": {
+        "scenario_id": 132,
+        "video": "sb_w7GPxyjLluo",
+        "t": 599.0
+      },
+      "until": {
+        "scenario_id": 132,
+        "video": "sb_w7GPxyjLluo",
+        "t": 599.0
+      },
+      "tag": "replay-order",
+      "reason": "The answer to かくまって is still in scene 10; scene 9020 opens on 133"
+    },
+    {
+      "section": "ch004_s4112.json",
+      "scene": 1040,
+      "from": {
+        "scenario_id": 155,
+        "video": "sb_FRVIct88s08",
+        "t": 1735.667
+      },
+      "until": {
+        "scenario_id": 157,
+        "video": "sb_FRVIct88s08",
+        "t": 1741.5
+      },
+      "tag": "replay-order",
+      "reason": "The answers to 真っすぐ帰る are still in scene 1040, not in プリシラ's 2010; scene 3010 opens on 158"
+    },
+    {
+      "section": "ch007_s7014.json",
+      "scene": 6060,
+      "from": {
+        "scenario_id": 364,
+        "video": "st_kFVsCse2gfk",
+        "t": 753.5
+      },
+      "until": {
+        "scenario_id": 364,
+        "video": "st_kFVsCse2gfk",
+        "t": 753.5
+      },
+      "tag": "replay-order",
+      "reason": "Roswaal's verdict on the sisters' statue, in the middle of scene 6060"
     }
   ],
   "outfit_swaps": [
@@ -107811,6 +109221,185 @@
         "voice": "advs_ferris_006fer_060782"
       },
       "reason": "st_CCHFmm5RuJ8 738.0-740.8s (frame-verified): OCR dropped ヴィル爺……？ between 131 (733.83s) and 13776 (741.13s), causing 060782 to land on 13776"
+    },
+    {
+      "section": "ch001_s1021.json",
+      "after": {
+        "scenario_id": 50,
+        "video": "06_aoO02XVDRhw",
+        "t": 304.333
+      },
+      "line": {
+        "video": "sb_oPKAPBefi2k",
+        "t": 258.833,
+        "msg_character": "ロム爺",
+        "msg_text": "いや、聖金貨は素材が希少な\n聖金を使っておるから。\n聖金十枚の価値は金貨二十枚近くある",
+        "character": "rom01",
+        "voice": "vo_adv_rom,advg_rom_hikitomeru",
+        "bg_picture": "adv_bg031b_stealshop"
+      },
+      "to": {
+        "scenario_id": 54,
+        "video": "06_aoO02XVDRhw",
+        "t": 316.0
+      },
+      "tag": "replay-order",
+      "reason": "Rom's line closes both answers of the choice at 48, with different lines around it (sb_oPKAPBefi2k): 聖金貨の価値 -> 51, 52, 53, 54 (223-244 s), 徽章の価値 -> 49, 50, 51, 54 (246-265 s). The build kept it once, so both answers played one after the other; this is the second's copy"
+    },
+    {
+      "section": "ch004_s4012.json",
+      "after": {
+        "scenario_id": 497,
+        "video": "sb_m4fRqljqZps",
+        "t": 438.667
+      },
+      "branch": 0,
+      "line": {
+        "video": "sb_m4fRqljqZps",
+        "t": 441.833,
+        "msg_character": "エミリア",
+        "msg_text": "あまり長引かせないようにして戻るから、\nいい子で待ってて。お願いよ",
+        "character": "emilia_hood01",
+        "motion": "AC_emilia_hood01_act_suneru,AC_emilia_hood01_face_hohoemu02",
+        "voice": "advs_emilia_004hon_010428",
+        "bg_picture": "adv_bg039a_castletown"
+      },
+      "to": {
+        "scenario_id": 67,
+        "video": "sb_m4fRqljqZps",
+        "t": 454.667
+      },
+      "tag": "replay-order",
+      "reason": "嫌な思いって？ plays the line of 65 too and goes straight on to 67 (sb_m4fRqljqZps 441 -> 454 s); 66 is the other option's"
+    },
+    {
+      "section": "ch004_s4032.json",
+      "after": {
+        "scenario_id": 281,
+        "video": "sb_S1WSCHa-gCg",
+        "t": 528.833
+      },
+      "branch": 0,
+      "line": {
+        "video": "sb_S1WSCHa-gCg",
+        "t": 530.833,
+        "msg_character": "レム",
+        "msg_text": "スバルくん……？",
+        "character": "rem_pokerface01",
+        "motion": "AC_rem_pokerface01_act_odoroku",
+        "voice": "vo_adv_rem,advg_rem_gimon",
+        "bg_picture": "adv_bg123a_crusch"
+      },
+      "to": {
+        "scenario_id": 275,
+        "video": "sb_S1WSCHa-gCg",
+        "t": 532.667
+      },
+      "tag": "replay-order",
+      "reason": "誰がいる？ plays the line of 99 too and goes on with 275 (sb_S1WSCHa-gCg 530 -> 532 s); 100 answers 俺だ"
+    },
+    {
+      "section": "ch004_s4112.json",
+      "after": {
+        "scenario_id": 445,
+        "video": "sb_FRVIct88s08",
+        "t": 483.667
+      },
+      "branch": 0,
+      "line": {
+        "video": "sb_FRVIct88s08",
+        "t": 485.667,
+        "msg_character": "レム",
+        "msg_text": "スバルくん？",
+        "character": "rem_pokerface01",
+        "motion": "AC_rem_pokerface01_face_odoroku",
+        "voice": "",
+        "bg_picture": "adv_bg123a_crusch"
+      },
+      "to": {
+        "scenario_id": 439,
+        "video": "sb_FRVIct88s08",
+        "t": 487.167
+      },
+      "tag": "replay-order",
+      "reason": "力を貸して plays the line of 390 too and goes on with 439 (sb_FRVIct88s08 485 -> 487 s); 391-394 decide not to ask クルシュ"
+    },
+    {
+      "section": "ch002_s2611.json",
+      "after": {
+        "scenario_id": 5,
+        "video": "sb_54J6MmBTP44",
+        "t": 15.5
+      },
+      "branch": 1,
+      "line": {
+        "video": "sb_54J6MmBTP44",
+        "t": 46.333,
+        "msg_character": "ラインハルト",
+        "msg_text": "やぁ、スバル。僕のことを呼んだかい？",
+        "character": "reinhard01",
+        "motion": "",
+        "voice": "advs_reinhard_002rei_010203",
+        "bg_picture": "adv_bg134a_castletown"
+      },
+      "to": {
+        "scenario_id": 103,
+        "video": "sb_54J6MmBTP44",
+        "t": 51.333
+      },
+      "tag": "replay-order",
+      "reason": "呼ばない gets the same greeting and 「呼んでねぇよ！」 (sb_54J6MmBTP44 46 -> 51 s)"
+    },
+    {
+      "section": "ch001_s1014.json",
+      "after": {
+        "scenario_id": 93,
+        "video": "sb_UuABn8FUQds",
+        "t": 128.167
+      },
+      "branch": 0,
+      "line": {
+        "video": "sb_UuABn8FUQds",
+        "t": 131.167,
+        "msg_character": "大柄なチンピラ",
+        "msg_text": "ぐはっ！",
+        "character": "ton01",
+        "motion": "AC_ton01_act_bikkuri_w",
+        "voice": "",
+        "bg_picture": "adv_bg010a_backstreet"
+      },
+      "to": {
+        "scenario_id": 27,
+        "video": "02_l329-FAlroM",
+        "t": 615.667
+      },
+      "tag": "replay-order",
+      "reason": "調子に乗る: the big thug falls second and 27 follows (sb_UuABn8FUQds 131 -> 133 s); 25-26 (the first blow, the small thug again) are 強気にいく's"
+    },
+    {
+      "section": "ch911_s911117.json",
+      "after": {
+        "scenario_id": 23,
+        "video": "st_XMAyau6cUKY",
+        "t": 88.833
+      },
+      "line": {
+        "video": "st_XMAyau6cUKY",
+        "t": 92.167,
+        "msg_character": "パック",
+        "msg_text": "フーッフッフッフ！",
+        "character": "pack01",
+        "motion": "AC_pack01_act_egao",
+        "voice": "",
+        "bg_picture": "adv_bg241d_demoncastle"
+      },
+      "to": {
+        "scenario_id": 25,
+        "video": "st_XMAyau6cUKY",
+        "t": 96.167
+      },
+      "tag": "replay-order",
+      "reason": "The three laugh once more at the end (st_XMAyau6cUKY 88 -> 92 -> 96 s); the build merged Puck's laugh into the first one, so the last two lines never played"
     }
   ],
   "gains": [
@@ -108559,28 +110148,6 @@
         "1": [
           0,
           700,
-          0,
-          0
-        ]
-      },
-      "tag": "ch8-gains",
-      "reason": "Points bar of the recording that takes each option, read after the choice minus the reading before it (detect_points.py), less the recorder's memory crystal (120, the value ends in 20) which is not the choice's. A loss from a bar at 0 shows nothing; options not listed moved no bar. 8013:78 and 8014:121 read off the popups."
-    },
-    {
-      "section": "ch008_s8054.json",
-      "scenario_id": 16,
-      "video": "st_nLjYjjMP_UI",
-      "t": 89.833,
-      "gains": {
-        "0": [
-          500,
-          400,
-          0,
-          0
-        ],
-        "1": [
-          0,
-          400,
           0,
           0
         ]

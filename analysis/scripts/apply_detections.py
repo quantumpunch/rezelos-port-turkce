@@ -1811,9 +1811,10 @@ def apply_removals(lines, entries, stats):
     """Lines to take out (analysis/overrides/lines.json 'remove', 2026-11-20): a half-typed reading of the next line that
     the build kept as a line of its own (docs/notes/override-review.md). The line goes from the file; every transition to
     it continues at its one successor; its voice, music and sound effect and its non-empty command slots go to the
-    successor where that has none. The successor's _src.override.removed keeps the line. Returns the lines left."""
+    successor where that has none. The successor's _src.override.removed keeps the line. Returns the lines left.
+    'cut' (2026-12-26): nothing is handed on, for a flow chart read as a line or the replay of a choice nothing leads to."""
     by_key = line_keys(lines)
-    gone, fold = {}, set()
+    gone, fold, cut = {}, set(), set()
     for e in entries:
         if e.get('video') is None:
             # a line no recording names (restored from the server data) that the recording shows is not there (2026-11-29,
@@ -1840,14 +1841,16 @@ def apply_removals(lines, entries, stats):
         gone[x['scenario_id']] = (x, y, e['reason'])
         if e.get('partial'):
             fold.add(x['scenario_id'])
+        if e.get('cut'):
+            cut.add(x['scenario_id'])
     for i, (x, y, reason) in gone.items():
         while y['scenario_id'] in gone:            # two removed in a row: the first continues past the second
             y = gone[y['scenario_id']][1]
         moved = {}
-        for k in CARRY:
+        for k in CARRY if i not in cut else ():
             if x.get(k) and not y.get(k):
                 y[k] = moved[k] = x[k]
-        for s, c in enumerate(x.get('command') or []):
+        for s, c in enumerate(x.get('command') or [] if i not in cut else []):
             # a junction belongs to its choice line: a removed replay copy of a choice keeps it off the reply after it
             # (2026-11-22: 1019:68 and 1029:110 had taken the copy's setjunction)
             if c and not y['command'][s] and c != 'setjunction':

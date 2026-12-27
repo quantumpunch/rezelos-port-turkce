@@ -8072,10 +8072,10 @@
         "scenario_id": 116,
         "video": "st_AbL1QQTozHw",
         "t": 180.833,
-        "reason": "1-line daytime BG blip (adv_bg214a_ship) during night ship battle",
+        "reason": "the lines before and after it show the ship by day (adv_bg214a_ship, 0.97-1.00); was given the night ship",
         "set": {
           "msg_text": "じゃあじゃあじゃあ、\n『ミミとお嬢がサイキョー号』！！",
-          "bg_picture": "adv_bg214c_ship"
+          "bg_picture": "adv_bg214a_ship"
         }
       }
     ],

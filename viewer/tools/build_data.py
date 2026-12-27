@@ -377,6 +377,57 @@ def merge_event_section(lines_l, lines_r, spec):
     return out
 
 
+def event_sort_key(ch_id, title, sid):
+    lr = 1 if '選択肢左' in title else (2 if '選択肢右' in title else 0)
+    dot_m = re.search(r'[・〈\(](\d+)[〉\)]?(?:$|　|\s)', title)
+    dot_part = int(dot_m[1]) if dot_m else 0
+    if ch_id == 911:
+        dm = re.search(r'(\d{4})年(\d{1,2})月', title)
+        if dm:
+            part = 1 if '前編' in title else (2 if '後編' in title or '後半' in title else dot_part)
+            left = re.search(r'(\d+)日前', title)      # an anniversary countdown: 8日前 ... 1日前, then 当日
+            if left:
+                part = -int(left[1])
+            cat = title.split('　')[1] if '　' in title else ''
+            return (0, int(dm[1]), int(dm[2]), cat, part, lr, title, sid)
+        return (1, 0, 0, '', 0, lr, title, sid)
+    if ch_id == 912:
+        sm = re.search(r'(\d+)-(\d+)', title)
+        if sm:
+            return (0, int(sm[1]), int(sm[2]), dot_part, lr, title, sid)
+        return (1, 0, 0, 0, lr, title, sid)
+    if ch_id == 919:
+        return (0, lr, title, sid)
+    em = re.match(r'^第(\d+)話([A-Za-z])?(?:-(\d+))?', title)
+    if em:
+        return (0, int(em[1]), (em[2] or '').upper(), int(em[3]) if em[3] else 0, dot_part, lr, title, sid)
+    if title.startswith('幕間'):
+        return (1, 0, '', 0, dot_part, lr, title, sid)
+    return (2, 0, '', 0, dot_part, lr, title, sid)
+
+
+def apply_section_links(index):
+    """The sections' order and links that neither the master data nor the videos' titles get right, in place: 'next' from
+    analysis/overrides/section_links.json, and the short stories (911) in their titles' order. Returns the sections changed."""
+    path = os.path.join(ROOT, 'analysis', 'overrides', 'section_links.json')
+    links = {e['section']: e['next'] for e in json.load(open(path, encoding='utf-8'))['links']} if os.path.exists(path) else {}
+    changed = []
+    for ch in index:
+        secs = ch['sections']
+        for sec in secs:
+            if sec['id'] in links and sec['next'] != links[sec['id']]:
+                sec['next'] = list(links[sec['id']])
+                changed.append(sec['id'])
+        if ch['id'] == 911:
+            was = [sec['id'] for sec in secs]
+            secs.sort(key=lambda sec: event_sort_key(911, sec['name'], sec['id']))
+            for i, sec in enumerate(secs):
+                sec['root'], sec['end'] = i == 0, i == len(secs) - 1
+                sec['next'] = [secs[i + 1]['id']] if i + 1 < len(secs) else []
+            changed += [sec['id'] for sec, w in zip(secs, was) if sec['id'] != w]
+    return changed
+
+
 def main():
     os.makedirs(os.path.join(OUT, 'scenario'), exist_ok=True)
     os.makedirs(os.path.join(OUT, 'reference'), exist_ok=True)
@@ -426,31 +477,6 @@ def main():
         for rx in event_prefix_res:
             s = rx.sub('', s)
         return re.sub(r'　[\s　]*|[\s　]*　', '　', s).strip()
-
-    def event_sort_key(ch_id, title, sid):
-        lr = 1 if '選択肢左' in title else (2 if '選択肢右' in title else 0)
-        dot_m = re.search(r'[・〈\(](\d+)[〉\)]?(?:$|　|\s)', title)
-        dot_part = int(dot_m[1]) if dot_m else 0
-        if ch_id == 911:
-            dm = re.search(r'(\d{4})年(\d{1,2})月', title)
-            if dm:
-                part = 1 if '前編' in title else (2 if '後編' in title else dot_part)
-                cat = title.split('　')[1] if '　' in title else ''
-                return (0, int(dm[1]), int(dm[2]), cat, part, lr, title, sid)
-            return (1, 0, 0, '', 0, lr, title, sid)
-        if ch_id == 912:
-            sm = re.search(r'(\d+)-(\d+)', title)
-            if sm:
-                return (0, int(sm[1]), int(sm[2]), dot_part, lr, title, sid)
-            return (1, 0, 0, 0, lr, title, sid)
-        if ch_id == 919:
-            return (0, lr, title, sid)
-        em = re.match(r'^第(\d+)話([A-Za-z])?(?:-(\d+))?', title)
-        if em:
-            return (0, int(em[1]), (em[2] or '').upper(), int(em[3]) if em[3] else 0, dot_part, lr, title, sid)
-        if title.startswith('幕間'):
-            return (1, 0, '', 0, dot_part, lr, title, sid)
-        return (2, 0, '', 0, dot_part, lr, title, sid)
 
     index = []
     for ch in chapters:
@@ -541,6 +567,7 @@ def main():
                     'scenes': [{'num': 1, 'name': fname[4:-5], 'anime': False}]})
     if cal:
         index.append({'id': 99, 'name': 'calibration', 'title': 'calibration', 'sections': cal})
+    apply_section_links(index)
     write_json(os.path.join(OUT, 'index.json'), index, indent=1)
     write_json(os.path.join(OUT, 'progression.json'), progression(base, rebuilt), indent=1)
 

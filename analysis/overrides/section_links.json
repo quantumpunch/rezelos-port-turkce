@@ -1,0 +1,20 @@
+{
+  "_doc": "Corrections to the master data's next_section_id (the section that follows; the chart's route lines). The cached server list is wrong or empty in a few places: three sections of chapter 4 lead back or past ten sections, so 'Continue' went round in circles. Where the unlock conditions name the section, they are the evidence (progression.json: 4031 asks for 4024 cleared, and so on). Applied to viewer/public/data/index.json by build_data.py (apply_section_links), which build_scenarios.py runs too.",
+  "links": [
+    {"section": 1002, "next": [1021, 1025, 1026, 1027, 1028], "reason": "1021 (第7話-前編) opens when 1002 is cleared on 本編 and continues its scene numbers (4 -> 5); 1029 is 第7話-後編, after 1021."},
+    {"section": 2044, "next": [2051], "reason": "Ends on the fall from the cliff; 2051 (第12話) opens on the fifth loop's first morning and asks for 2042 or 2044. The master names 2054, three episodes on."},
+    {"section": 4024, "next": [4031], "reason": "第7話 -> 第8話: 4031 asks for 4024. The master names 4022, two episodes back."},
+    {"section": 4033, "next": [4041], "reason": "第10話 -> 第11話: 4041 asks for 4033. The master names 4081."},
+    {"section": 4053, "next": [4061], "reason": "第15話 -> 第16話: 4061 asks for 4053. The master names 4021."},
+    {"section": 5033, "next": [5041], "reason": "第9話 -> 第10話: 5041 asks for 5033. The master names none."},
+    {"section": 5313, "next": [], "reason": "The END of IFルート：パーティ. The master names 5312, the episode before it."},
+    {"section": 9022, "next": [9023, 9311], "reason": "Its last scene (3010) is the first of 本編：ラインハルト, which 9311 (第8話) continues; as 9011 leads to 9012 and 9211."},
+    {"section": 9211, "next": [9212], "reason": "IFルート：ラム 第2話 -> 第3話 (the chapter was never released: the master names none)."},
+    {"section": 9212, "next": [9213], "reason": "IFルート：ラム 第3話 -> 第4話."},
+    {"section": 9311, "next": [9312], "reason": "本編：ラインハルト 第8話 -> 第9話."},
+    {"section": 9312, "next": [9313], "reason": "本編：ラインハルト 第9話 -> 第10話."},
+    {"section": 9313, "next": [9314], "reason": "本編：ラインハルト 第10話 -> 第11話."},
+    {"section": 9314, "next": [9315], "reason": "本編：ラインハルト 第11話 -> 第12話."},
+    {"section": 9315, "next": [9316], "reason": "本編：ラインハルト 第12話 -> 第13話."}
+  ]
+}
