@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="rezelos.port">
+  <!-- only for the server on 127.0.0.1 the page is read from (WebServer.java); the app talks to nothing outside the phone -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-feature android:glEsVersion="0x00020000" android:required="true" />
+  <application
+      android:label="@string/app_name"
+      android:icon="@mipmap/icon"
+      android:theme="@style/Game"
+      android:hardwareAccelerated="true"
+      android:largeHeap="true"
+      android:allowBackup="false"
+      android:networkSecurityConfig="@xml/network">
+    <activity
+        android:name=".MainActivity"
+        android:exported="true"
+        android:launchMode="singleTask"
+        android:screenOrientation="portrait"
+        android:resizeableActivity="false"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -1,3 +1,96 @@
+# Re:Zero Lost in Memories — Türkçe
+
+Kapanan mobil oyun **Re:Zero − Starting Life in Another World: Lost in Memories (リゼロス)** hikâyesinin tamamen Türkçe, internetsiz çalışan sürümü. Bilgisayarda ve Android telefonda oynanır.
+
+[Kumiko7/rezelos-port](https://github.com/Kumiko7/rezelos-port) projesinin çatalıdır. Oyunu yeniden kuran, sahneleri kayıtlardan çıkaran çalışma onlara ait; burada Türkçe çeviri ve aşağıda sayılan eklemeler var.
+
+**İndir:** [Sürümler](../../releases) sayfası
+
+<p align="center">
+  <img src="docs/ekran-turkce.jpg" alt="Türkçe oyundan görüntüler" width="720">
+</p>
+
+## Kurulum
+
+### Windows 10 / 11
+1. `Rezelos-Turkce-Windows.zip` dosyasını indir, sağ tıklayıp **Tümünü ayıkla** de. Zip'in içinden açarsan çalışmaz.
+2. Çıkan klasördeki `Oyna.bat` dosyasına çift tıkla. Oyun tarayıcıda açılır, en iyisi Google Chrome'dur.
+3. Oynarken siyah pencereyi kapatma.
+
+Başka bir program kurmak gerekmez. macOS ve Linux'ta Node.js ile `node serve.mjs` yazıp `http://127.0.0.1:5180/` adresini aç.
+
+### Android 8 ve üstü
+1. `Rezelos-Turkce-Android.apk` ile `rezelos-veri.dat` dosyalarını telefona indir.
+2. APK'yı kur, oyunu aç ve **Veri dosyasını seç** düğmesiyle `rezelos-veri.dat` dosyasını göster. Bunu bir kez yapman yeterli, dosyayı sonra silme.
+
+Yeni sürümlerde çoğu zaman yalnızca küçük APK'yı üzerine kurman yeter; kayıtların kalır. Uygulamayı kaldırırsan kayıtların da silinir, önce **Ayarlar > Hikâye > Dosyaya Kaydet** ile yedek al.
+
+Tek dosya istersen `Rezelos-Turkce-Android-tek.apk` her şeyi içerir, ama 2,1 GB olduğu için kurulması dakikalar sürebilir.
+
+### iPhone
+Uygulaması yok ve denenmedi.
+
+### Tuşlar
+
+| Bilgisayar | Telefon | Ne yapar? |
+|---|---|---|
+| Tıklama, Boşluk, Enter | Dokunma | Sonraki satır |
+| Ctrl (basılı tut) | Basılı tutma | Hızlı geçme, anime sahnesini atlama |
+| Sürükleme, ← →, 1 2 | Sürükleme | Seçim yapma |
+| Backspace | | Önceki satır |
+| Esc | Geri tuşu | Menü |
+| A, S, T, L, F | Ekrandaki düğmeler | Otomatik, ×5 hız, yazı hızı, geçmiş, tam ekran |
+
+## Neler var?
+
+- **Baştan sona Türkçe:** 724 kısım, yaklaşık 74 bin metin. Hikâye, seçimler, menüler, ana ekran sözleri ve anime altyazıları çevrildi. Sesler Japoncadır, yazılar ayarlardan Japoncaya çevrilebilir.
+- **Kayıtlar:** Bilgisayarda kendiliğinden `Belgeler\Rezelos` klasörüne yazılır, tarayıcı verileri silinse de kaybolmaz. Ayarlardan dosyaya kaydedip başka cihaza taşınabilir.
+- **Telefon ekranı:** Oyun uzun ekranı doldurur, orijinal oyunun telefondaki yerleşimine göre. Yavaş telefonda netliği kendiliğinden düşürür.
+- **Sahne sırası:** Seçim dallarının ve kısım geçişlerinin karıştığı yerler düzeltildi.
+- **Ev ağından telefonda oynama:** `telefon.bat`, oyunu aynı Wi-Fi'daki telefona açar. O sırada ağdaki herkes oyunu görebilir, yalnızca güvendiğin bir ağda kullan.
+
+Çeviri yapay zekâ yardımıyla yapıldı, tamamı henüz bir insan tarafından gözden geçirilmedi. Yanlış ya da garip bulduğun yerleri [bildirebilirsin](../../issues): karakterin adını ve cümleden birkaç kelimeyi yazman yeterli.
+
+Bazı sahneler oyun kapandığı için hiç kurtarılamadı, bunlar oyunda "Kayıp" yazar.
+
+## Yasal not
+
+Bu, hayranların yaptığı, resmî olmayan bir koruma çalışmasıdır. SEGA, White Fox, KADOKAWA ya da Tappei Nagatsuki ile bir bağı yoktur. Oyunun görselleri, sesleri, metinleri ve karakterleri hak sahiplerine aittir.
+
+## Geliştirme
+
+Türkçe sürüme özgü parçalar:
+
+| Yol | Ne işe yarar? |
+|---|---|
+| `analysis/translations/tr/` | Çeviriler: kısım başına bir JSON (Japonca ve Türkçe yan yana), adlar, arayüz, başlıklar, ana ekran, altyazılar, terimler |
+| `viewer/tools/translation.py` | Çevirileri denetler (`check all`) ve oyuna aktarır (`build`) |
+| `viewer/tools/translate_images.py` | İçinde Japonca yazan birkaç resmin Türkçe kopyasını çizer |
+| `viewer/tools/build_scenarios.py` | Sahne verisini yeniden kurar, sıra düzeltmelerini uygular ve çevirileri yeniden yayımlar |
+| `viewer/tools/build_mobile.py` | Oyun dosyalarını paketler için küçültür |
+| `viewer/tools/build_zip.py` | Windows paketi |
+| `android/` | Android uygulaması ve derleme betiği (`derle.py`) |
+
+Oyunun kendi dosyaları (`viewer/public`) ve derlenmiş hâli (`viewer/dist`) depoda durmaz. Kaynaktan çalıştırmak için:
+
+1. `viewer/public` klasörünü [orijinal projenin sürümünden](https://github.com/Kumiko7/rezelos-port/releases) al.
+2. Sırayla:
+   ```bash
+   cd viewer && npm install && npm run build && cd ..
+   python -m venv .venv
+   .venv/Scripts/python.exe -m pip install numpy pillow opencv-python-headless
+   .venv/Scripts/python.exe -I -B -X utf8 viewer/tools/build_scenarios.py
+   .venv/Scripts/python.exe -I -B -X utf8 viewer/tools/translate_images.py
+   .venv/Scripts/python.exe -I -B -X utf8 viewer/tools/translation.py build
+   ```
+3. `run.bat` ile aç.
+
+Paketleri yapmak için ayrıca `ffmpeg`, Android için JDK 17 ve Android SDK (build-tools 34.0.0, platform android-34) gerekir. Sıra: `build_mobile.py`, sonra `build_zip.py` ve `android/derle.py`. Ayrıntılar betiklerin başında yazıyor.
+
+---
+
+*What follows is the original project's own description. This repository is its Turkish fork; the differences are listed above.*
+
 # Re:Zero Lost in Memories — Story Archive & Offline Viewer
 
 An offline preservation archive and browser-based re-implementation of the ADV story viewer for **Re:Zero − Starting Life in Another World: Lost in Memories (リゼロス)**, reconstructed from the final game client assets, and 807 gameplay recordings across all 20 released story and event chapters.
