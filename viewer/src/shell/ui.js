@@ -8,9 +8,10 @@
 import * as PIXI from 'pixi.js';
 import { TMPText, loadClip } from '../unityui.js';
 import { W, H, releaseMedia } from '../stage.js';
+import { FW, FH, K } from '../screen.js';
+import { KEYS, write } from '../saves.js';
 
-export const FW = 1080, FH = 1920;
-export const K = Math.min(W / FW, H / FH);                 // 0.75
+export { FW, FH, K };                                      // 0.75 at 3:4; on a phone 1, and the frame taller (screen.js)
 export const VIS_X0 = -(W / K - FW) / 2;                   // the left edge of the stage in frame units (-180)
 export const VIS_W = W / K;                                // 1440
 
@@ -61,10 +62,10 @@ const H_ALIGN = { left: 1, center: 2, right: 4 }, V_ALIGN = { top: 256, middle: 
 
 // TextMeshPro text in a w x h box (the client's fonts and colours). Returns { view, set(text), color(c) }.
 export function label(text, { size = 40, color = '#51505a', w = 800, h = null, align = 'center', valign = 'middle',
-  font = 'M', wrap = false, auto = true, min = null, spacing = 0, alpha = 1, lineSpacing = 0, ellipsis = false } = {}) {
+  font = 'M', wrap = false, auto = true, min = null, wordsMax = null, spacing = 0, alpha = 1, lineSpacing = 0, ellipsis = false } = {}) {
   h ??= Math.ceil(size * 1.35);
   const c = {
-    m_fontAsset: { ref: FONTS[font] || font }, m_fontSize: size, m_fontSizeMax: size, m_fontSizeMin: min ?? size * 0.6,
+    m_fontAsset: { ref: FONTS[font] || font }, m_fontSize: size, m_fontSizeMax: size, m_fontSizeMin: min ?? size * 0.6, m_wordsMax: wordsMax,
     m_enableAutoSizing: auto, m_textAlignment: (H_ALIGN[align] || 2) | (V_ALIGN[valign] || 512),
     m_enableWordWrapping: wrap, m_characterSpacing: spacing, m_lineSpacing: lineSpacing, m_ellipsis: ellipsis,
     m_fontColor: { r: 1, g: 1, b: 1, a: 1 },
@@ -80,6 +81,14 @@ export function label(text, { size = 40, color = '#51505a', w = 800, h = null, a
   };
 }
 
+// Translated labels side by side (a menu's buttons, a header's rows) at one size: each shrinks to its own box, so the
+// longest one's size is made the largest of them all. Japanese labels, which fit as they are, stay as they are.
+export function evenly(labels) {
+  const words = labels.map(l => l.tmp).filter(x => x.words);
+  const size = Math.min(...words.map(x => x.lay.size));
+  for (const x of words) if (x.lay.size > size) { x.c.m_wordsMax = size; x.set(x.source); }
+}
+
 // a label centred on (x, y) in its parent
 export function labelAt(parent, text, x, y, opts = {}) {
   const l = label(text, opts);
@@ -88,13 +97,13 @@ export function labelAt(parent, text, x, y, opts = {}) {
   return l;
 }
 
-// ---- sounds: the client's UI clicks are not extracted; the ADV page-turn SE stands in, quietly ----
+// ---- sounds: the client's UI clicks are not extracted; the choice slider's sound stands in, quietly ----
 let clickSe = null;
 export function click(kind = 'decide') {
-  const vol = settings.se * (kind === 'cancel' ? 0.35 : 0.45);
+  const vol = settings.se * (kind === 'cancel' ? 0.2 : 0.3);
   if (!vol) return;
   try {
-    const a = (clickSe ||= new Audio('/se/se_adv_paper01.ogg')).cloneNode();
+    const a = (clickSe ||= new Audio('/se/gage_move.ogg')).cloneNode();
     a.volume = vol;
     const cleanup = () => releaseMedia(a);
     a.addEventListener('ended', cleanup, { once: true });
@@ -138,13 +147,15 @@ export function button(view, onTap, { hit = null, press = view, sound = 'decide'
 }
 
 // btn_common_white_01 / btn_common_purple_01 (ButtonCommon): shadow btn_common_m_03, face btn_common_m_02 (white) or
-// _01 (purple) raised 10 units, title 48 (white: #51505a, purple: #ffffff). Centred on (0, 0).
+// _01 (purple) raised 10 units, title 48 (white: #51505a, purple: #ffffff). Centred on (0, 0). A translated title is 40 at
+// most: two or three characters fill 48, a sentence in it stands out from everything else on the screen.
+const BUTTON_WORDS = 40;
 export function commonButton(text, onTap, { kind = 'white', w = 420, h = 92, size = 48, disabled = () => false } = {}) {
   const v = new PIXI.Container();
   const shadow = imgAt('btn_common_m_03', 0, 0, w, h);
   const face = new PIXI.Container();
   face.addChild(imgAt(kind === 'purple' ? 'btn_common_m_01' : 'btn_common_m_02', 0, -10, w, h));
-  const l = label(text, { size, w: w - 60, h: 65, color: kind === 'purple' ? '#ffffff' : '#51505a' });
+  const l = label(text, { size, wordsMax: BUTTON_WORDS, w: w - 60, h: 65, color: kind === 'purple' ? '#ffffff' : '#51505a' });
   l.view.position.set(-(w - 60) / 2, -10 - 32.5);
   face.addChild(l.view);
   v.addChild(shadow, face);
@@ -329,15 +340,17 @@ export class ScrollList {
 }
 
 // ---- settings (persisted per browser) ----
-const SETTINGS_KEY = 'rezelos.settings';
+const SETTINGS_KEY = KEYS.settings;
 export const settings = {
   textSpeed: 0, auto: false, speed: false, bgm: 0.8, se: 0.8, voice: 1, homeBgm: 'bgm_sim_home', homeChara: null,
   homeBg: 'home_bg000', birthday: '',          // birthday: 'MM-DD', the player's (the home character's home_birthday greeting)
   // progression locks (shell/progress.js): sections and choice options as in the game; chapters off (their condition was a
   // main-quest battle, which the viewer has none of)
   storyLocks: true, chapterLocks: false,
+  quality: null, autoRes: null, fps: false,   // the picture's size (quality.js), what 自動 settled on, the frame counter
+  language: 'tr',                              // the texts' language (lang.js LANGUAGES); the settings screen changes it
 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch { /* private window */ }
 export function saveSettings() {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* full or blocked */ }
+  write(SETTINGS_KEY, settings);
 }

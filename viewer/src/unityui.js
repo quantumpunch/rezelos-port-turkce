@@ -7,6 +7,8 @@
 // Each node becomes a Container whose origin is its rect's top-left (Pixi y down).
 import * as PIXI from 'pixi.js';
 import { skipping } from './clock.js';
+import { hasWords, uiText } from './lang.js';
+import { addTurkish, addWords, WORDS } from './glyphs.js';
 
 const FONT_MAP = {
   'FOT-NewRodinProN-DB SDF': 'FOT-NewRodinProN-DB',
@@ -14,6 +16,8 @@ const FONT_MAP = {
   'SEGA_MatisseN v2-B SDF': 'SEGA_MatisseN_v2-B',
 };
 const DEFAULT_FONT = 'FOT-NewRodinProN-DB';
+const WORDS_MIN = 18;                // the smallest a translation shrinks to in a box without auto-size
+const WORDS_PITCH = [1.2, 1.35];     // a translation's line pitch, em: the story's own at most, room for Ş and Ğ at least
 
 let SPRITES = {};
 const prefabCache = new Map();
@@ -21,17 +25,26 @@ const prefabCache = new Map();
 // The fonts: BMFont XML + a 4096 x 4096 page each. Fetched and parsed here rather than through PIXI.Loader, which took
 // about 5 s for the three (an XHR document parse before it even asked for the page, then the page's load); this way they
 // load in parallel in about a quarter of a second each.
+let decoding = Promise.resolve();
 async function loadFont(name) {
   const [xml, tex] = await Promise.all([
     fetch(`/fonts/${name}.fnt`).then(r => r.text()).then(t => new DOMParser().parseFromString(t, 'text/xml')),
     (async () => {
       const img = new Image();
+      const loaded = new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error(`font page ${name}`)); });
       img.src = `/fonts/${name}.png`;
-      await img.decode();
+      await loaded;
+      // Decoded ahead one page at a time: a phone's WebView refuses the third of three at once (64 MB each). A page it will not
+      // decode ahead is still good, decoded when it goes to the GPU.
+      const turn = decoding.then(() => img.decode()).catch(() => {});
+      decoding = turn;
+      await turn;
       return PIXI.Texture.from(img);
     })(),
   ]);
-  PIXI.BitmapFont.install(xml, tex, true);
+  const font = PIXI.BitmapFont.install(xml, tex, true);
+  addTurkish(font, tex.baseTexture.resource.source);
+  addWords(font);
 }
 
 export async function loadUI() {
@@ -72,6 +85,10 @@ function planar(q) {
   const flip = a * d - b * c < 0 ? -1 : 1;
   return { angle: Math.atan2(c, a), flip };          // = rotation · diag(1, flip)
 }
+
+// The beast bubble's two halves (535 x 400 in the prefab) were extracted without their empty margins (345 and 297 high): the
+// margin above each (the second, drawn upside down, is matched to the first along the seam: rows 26-262 of both).
+const TRIMMED = { img_tell_base_dark_01: 55, img_tell_base_dark_02: 56 };
 
 // A UINode wraps one prefab node: .view (Container), .rect, .children by name.
 export class UINode {
@@ -118,6 +135,8 @@ export class UINode {
       } else {
         g = new PIXI.Sprite(tex);
         g.width = this.rect.w; g.height = this.rect.h;
+        const cut = TRIMMED[c.sprite];
+        if (cut) { g.height = info.h * this.rect.h / 400; g.y = cut * this.rect.h / 400; }
       }
       g.tint = color(c.m_Color);
       g.alpha = c.m_Color?.a ?? 1;
@@ -165,11 +184,16 @@ export class UINode {
 
 // TextMeshPro-like text: bitmap font, size, colour, alignment, wrapping by
 // character (Japanese has no spaces), explicit newlines, auto-size shrinking.
+// A translation (lang.js hasWords) wraps at its spaces and shrinks in every box, also where the prefab has auto-size off:
+// those boxes (narration, choices, replies) were sized for Japanese. It is spaced as words (glyphs.js addWords), its lines
+// no further apart than the story's (a Rodin label with no line spacing of its own has lines two em apart), and it can have
+// a largest size of its own (c.m_wordsMax: evenly in shell/ui.js).
 export class TMPText {
   constructor(c, w, h) {
     this.c = c; this.w = w; this.h = h;
     this.font = FONT_MAP[c.m_fontAsset?.ref] || DEFAULT_FONT;
     this.view = new PIXI.Container();
+    this.view.tmp = this;    // relabel finds it
     this.tint = color(c.m_fontColor);
     this.rows = [];          // one BitmapText per line, placed at TMP's line pitch
     this.full = '';
@@ -190,14 +214,46 @@ export class TMPText {
     return row.children[k];
   }
 
+  // The box a translation gets where the one drawn for Japanese does not hold it: { x, y: shifted by, w, h, c: TMP fields };
+  // null: none. Japanese keeps its own, also after a change of language (set).
+  setWordsBox(b) {
+    this.fitBox(false);
+    this.wordsBox = b;
+    this.set(this.source ?? '');
+  }
+
+  fitBox(words) {
+    const on = !!this.wordsBox && words;
+    if (on === !!this.ownBox) return;
+    const { x = 0, y = 0, w, h, c } = this.wordsBox;
+    if (on) {
+      this.ownBox = { w: this.w, h: this.h, c: this.c };
+      this.w = w ?? this.w; this.h = h ?? this.h; this.c = { ...this.c, ...c };
+    } else { Object.assign(this, this.ownBox); this.ownBox = null; }
+    this.view.x += on ? x : -x;
+    this.view.y += on ? y : -y;
+  }
+
   setColor(c) {
     this.tint = c;
     if (this.lay) this.reveal(this.shown ?? Infinity);
   }
 
-  data() { return PIXI.BitmapFont.available[this.font]; }
+  get fontName() { return this.words ? this.font + WORDS : this.font; }
+
+  data() { return PIXI.BitmapFont.available[this.fontName]; }
 
   wrap(text, size) {
+    if (this.words && this.c.m_enableWordWrapping) {
+      return text.split('\n').flatMap(para => {
+        const lines = [''];
+        for (const word of para.split(/(?<= )/)) {       // a word keeps its space, so the lines still add up to the text
+          if (lines.at(-1) && this.measure(this.inked(lines.at(-1) + word), size) > this.w) lines.push('');
+          lines[lines.length - 1] += word;
+        }
+        return lines;
+      });
+    }
     const f = this.data();
     const scale = size / f.size;
     const lines = [];
@@ -217,22 +273,29 @@ export class TMPText {
     return lines;
   }
 
+  // what a line's width is measured by: the space a wrapped line ends in is not seen
+  inked(line) { return this.words ? line.replace(/ +$/, '') : line; }
+
   // TMP metrics, checked against the recordings (1009 line 4: 3 lines at size ~36, pitch
   // 27.5px of 814): the line advance is (face lineHeight + m_lineSpacing) in font units,
   // i.e. (74 - 24) / 37 = 1.35 em for dialogue, and auto-size shrinks from
   // m_fontSizeMax until the block, (lines - 1) advances + 1 em, fits the box.
   layout(text) {
-    const auto = this.c.m_enableAutoSizing;
-    let size = (auto ? this.c.m_fontSizeMax : this.c.m_fontSize) || this.c.m_fontSizeBase || 36;
-    const min = auto ? this.c.m_fontSizeMin : size;
+    this.words = hasWords(text);
+    const fit = this.words && !this.c.m_enableAutoSizing && this.w > 0 && this.h > 0;
+    const auto = this.c.m_enableAutoSizing || fit;
+    let size = (this.c.m_enableAutoSizing ? this.c.m_fontSizeMax : this.c.m_fontSize) || this.c.m_fontSizeBase || 36;
+    if (this.words && this.c.m_wordsMax) size = Math.min(size, this.c.m_wordsMax);
+    const min = fit ? Math.min(size, WORDS_MIN) : auto ? Math.min(size, this.c.m_fontSizeMin) : size;
     const f = this.data();
     const ls = this.c.m_characterSpacing || 0;
-    const lineW = (l, sz) => this.measure(l, sz) + ls * Math.max(0, [...l].length - 1);
+    const lineW = (l, sz) => this.measure(this.inked(l), sz) + ls * Math.max(0, [...l].length - 1);
     const fitW = (this.c.m_ellipsis || auto) && this.w > 0;
     let lines;
     for (;;) {
       lines = this.wrap(text, size);
-      const lh = (f.lineHeight + (this.c.m_lineSpacing || 0)) * (size / f.size);
+      let lh = (f.lineHeight + (this.c.m_lineSpacing || 0)) * (size / f.size);
+      if (this.words) lh = Math.max(WORDS_PITCH[0] * size, Math.min(WORDS_PITCH[1] * size, lh));
       const hOk = (lines.length - 1) * lh + size <= this.h + 0.5;
       const wOk = !fitW || lines.every(l => lineW(l, size) <= this.w + 0.5);
       if ((hOk && wOk) || size <= min) {
@@ -240,8 +303,9 @@ export class TMPText {
           lines = lines.map(l => {
             if (lineW(l, size) <= this.w + 0.5) return l;
             const chars = [...l];
-            while (chars.length > 1 && lineW(chars.join('') + '…', size) > this.w + 0.5) chars.pop();
-            return chars.join('') + '…';
+            const more = this.words ? '...' : '…';
+            while (chars.length > 1 && lineW(chars.join('') + more, size) > this.w + 0.5) chars.pop();
+            return chars.join('').replace(/ +$/, '') + more;
           });
         }
         return { size, lines, lh };
@@ -253,6 +317,10 @@ export class TMPText {
   // set the whole text (layout is computed from the full line so typing doesn't reflow)
   // supports TMP's <color=#rrggbb>...</color>; layout runs on the plain text
   set(text) {
+    this.source = text;
+    text = uiText(text);
+    this.fitBox(hasWords(text));
+    if (hasWords(text)) text = text.replace(/…/g, '...');      // the fonts' … is the Japanese one, at mid height
     this.colors = [];
     let plain = '', stack = [];
     for (const m of text.matchAll(/<color=#?([0-9a-fA-F]{6})[0-9a-fA-F]{0,2}>|<\/color>|([^<]+|<)/g)) {
@@ -287,10 +355,11 @@ export class TMPText {
       });
       ci += [...l].length;
       const ls = this.c.m_characterSpacing || 0;
-      const w = this.measure(l, size) + ls * Math.max(0, [...l].length - 1);   // align by the full line so typing doesn't slide
+      const w = this.measure(this.inked(l), size) + ls * Math.max(0, [...l].length - 1);   // align by the full line so typing doesn't slide
       let x = hz === 2 ? (this.w - w) / 2 : hz === 4 ? this.w - w : 0;
       runs.forEach((r, k) => {
         const bt = this.run(row, k);
+        bt.fontName = this.fontName;
         bt.fontSize = size;
         bt.letterSpacing = this.c.m_characterSpacing || 0;
         bt.text = r.t;
@@ -383,6 +452,12 @@ export async function animate(node, clipName, cancel = null, opts = null) {
     PIXI.Ticker.shared.add(step);
     step(0, true);
   });
+}
+
+// after a change of language: every text on the stage again, from what it was set to
+export function relabel(view) {
+  view.tmp?.set(view.tmp.source ?? '');
+  view.children?.forEach(relabel);
 }
 
 // Instantiate a prefab (or a named subtree of it) into a parent rect.

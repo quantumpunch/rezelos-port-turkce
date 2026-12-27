@@ -1,0 +1,12 @@
+[
+{"id": 1, "who": "ラインハルト", "ja": "お帰りなさいませ、お嬢様", "tr": "Hoş geldiniz, hanımefendi."},
+{"id": 2, "who": "ラインハルト", "ja": "と、君だったのか。\n僕としたことが、早とちりしてしまったな", "tr": "Ah, senmişsin. Acele edip yanlış kişiye söyledim, bana hiç yakışmadı."},
+{"id": 3, "who": "ラインハルト", "ja": "ごめんごめん、\n慣れないことで緊張しているかもしれない", "tr": "Özür dilerim. Alışık olmadığım bir iş, biraz gerginim galiba."},
+{"id": 4, "who": "ラインハルト", "ja": "お客様をもてなすなんて初めてだからね。\n一応、これでも僕は騎士なわけだから", "tr": "İlk defa konuk ağırlıyorum. Ne de olsa ben bir şövalyeyim."},
+{"id": 5, "who": "ラインハルト", "ja": "ああ、改めてやり直させてくれるかい？\n気取りすぎない、僕らしい挨拶を", "tr": "Baştan almama izin verir misin? Fazla süslü olmayan, bana yakışan bir selamla."},
+{"id": 6, "who": "ラインハルト", "ja": "新たな年が始まる祝いの日に、\nこうして会いにきてくれて嬉しいよ", "tr": "Yeni yılın ilk gününü kutlarken beni görmeye geldiğin için çok mutluyum."},
+{"id": 7, "who": "ラインハルト", "ja": "わざわざ時間を作ってくれたこと、\n僕としてもとても光栄だ。\nぜひとも、心ばかりのおもてなしを", "tr": "Bana vakit ayırman benim için büyük onur. İzin ver, elimden geldiğince ağırlayayım seni."},
+{"id": 8, "who": "ラインハルト", "ja": "お客様をもてなすのは不慣れだけど、\n友人はまた別の話……そういうことさ", "tr": "Konuk ağırlamaya alışkın değilim ama dostlar ayrı… Yani öyle işte."},
+{"id": 9, "who": "", "ja": "新年あけましておめでとうございます！\nラインハルトからのお年玉プレゼントを\nぜひ受け取ってくださいね。", "tr": "Yeni yılınız kutlu olsun! Reinhard'ın yılbaşı harçlığını almayı unutmayın."},
+{"id": 10, "who": "", "ja": "※お年玉がプレゼントボックスに\n無い場合はアプリの再起動を\nお試しください", "tr": "※Yılbaşı harçlığı Hediye Kutusu'nda yoksa uygulamayı yeniden başlatmayı deneyin."}
+]

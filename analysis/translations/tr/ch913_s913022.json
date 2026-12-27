@@ -1,0 +1,23 @@
+[
+{"id": 1, "who": "", "ja": "スバルが提案する、クルシュとクラーラの空\n気を変えるアトラクションとは……", "tr": "Subaru'nun önerdiği, Crusch'la Clara'nın arasındaki havayı değiştirecek atraksiyon…"},
+{"id": 2, "who": "スバル", "ja": "他に、今あの二人にぴったりの\nアトラクションっていうと……", "tr": "O ikisine şu an başka hangi atraksiyon uyar dersek…"},
+{"id": 2, "option": 0, "part": "label", "ja": "迷路！", "tr": "Labirent!"},
+{"id": 2, "option": 0, "part": "reply", "ja": "迷路とかどうだ？\n迷いに迷った末一つの道を見付け出す……\nそうすれば絆も深まるってもんだろ！", "tr": "Labirent nasıl? Yolunu şaşıra şaşıra sonunda tek yolu bulursun… Aradaki bağ da öyle derinleşir!"},
+{"id": 2, "option": 1, "part": "label", "ja": "ミラーハウス！", "tr": "Ayna Evi!"},
+{"id": 2, "option": 1, "part": "reply", "ja": "ミラーハウスとかどうだ？\n幻想的な雰囲気で、二人の距離が\n急接近すること間違いなし！", "tr": "Ayna Evi nasıl? O düş gibi havada ikisinin arası bir anda yakınlaşır, garanti!"},
+{"id": 3, "who": "ラム", "ja": "人生迷いまくりのバルスが言うと\n説得力が段違いね", "tr": "Hayatta yolunu hep şaşıran Barusu söyleyince bambaşka inandırıcı oluyor."},
+{"id": 4, "who": "スバル", "ja": "いやぁそれほどでも……あるかもな！", "tr": "Yok canım, abartma… Yani, belki de öyledir!"},
+{"id": 100003, "who": "エミリア", "ja": "みらーはうす？", "tr": "“Ayna Evi” mi?"},
+{"id": 100004, "who": "スバル", "ja": "ああ。壁が鏡になってる\n迷路の一種って言えばいいのかな", "tr": "Evet. Duvarları ayna olan bir çeşit labirent desem yeter mi?"},
+{"id": 100005, "who": "スバル", "ja": "入ったらきっと、\nエミリアたんもビックリすると思うぜ", "tr": "İçeri girince sen bile şaşarsın, Emilia-tan."},
+{"id": 100006, "who": "エミリア", "ja": "あ、鏡……", "tr": "A, ayna…"},
+{"id": 100007, "who": "エミリア", "ja": "ごめんなさい、私、\n『みらーはうす』は、やめておくわね……", "tr": "Özür dilerim, ben “Ayna Evi”ne girmeyeyim…"},
+{"id": 100008, "who": "スバル", "ja": "え、どうして……？", "tr": "Ha, neden?.."},
+{"id": 100009, "who": "パック", "ja": "――スバル、悪いけど、ここは\n追及なしでリアのワガママを聞いてあげてよ", "tr": "――Subaru, kusura bakma ama hiç kurcalamadan Lia'nın bu isteğini kabul et."},
+{"id": 100010, "who": "スバル", "ja": "あ……それはもちろん、\nいいんだけどさ……なんか、ごめん……", "tr": "A… Tabii, olur da… Şey, özür dilerim…"},
+{"id": 100011, "who": "エミリア", "ja": "ううん、気にしないで。\nスバルは悪くないんだから", "tr": "Yok, dert etme. Senin suçun yok, Subaru."},
+{"id": 100012, "who": "ラム", "ja": "エミリア様には、\nラムがついていることにするわ。\nレム、クラーラ様たちのこと、頼むわね", "tr": "Emilia-sama'nın yanında Ram kalır. Rem, Clara-sama'lar sana emanet."},
+{"id": 100013, "who": "レム", "ja": "はい、姉様！　レムにお任せください！\nスバルくん、ベアトリス様、\n頑張ってクラーラ様を応援しましょうね！", "tr": "Tamam, nee-sama! Rem'e bırakın! Subaru-kun, Beatrice-sama, Clara-sama'yı var gücümüzle destekleyelim!"},
+{"id": 100014, "who": "スバル", "ja": "エミリアたん……", "tr": "Emilia-tan…"},
+{"id": 100015, "who": "ベアトリス", "ja": "……先が思いやられる面子なのよ", "tr": "…Bu kadroyla işimiz zor, doğrusu."}
+]

@@ -6,6 +6,8 @@ import { Live2DModel } from 'pixi-live2d-display/cubism4';
 import { Animator } from './live2d_motion.js';
 import { BackgroundFx } from './bgfx.js';
 import { FxEffect, loadFx } from './fx.js';
+import { imageUrl } from './lang.js';
+import { W, H, PANEL_H, PANEL_Y, PANEL_Z, BG_Z, FX_Z, TALL, isTouch } from './screen.js';
 
 Live2DModel.registerTicker(PIXI.Ticker);
 // The Cubism Core heap starts at 16 MB and moves to a bigger buffer when a model load needs more (Stage.rebindHeap); about
@@ -17,12 +19,15 @@ const LIVE_MODELS = new Set();                        // loaded models, for Stag
 
 // The canvas scaler matches width (1080); the recordings show a 3:4 screen, so
 // the panel is 1080x1440 (814x1080 in the recordings, scale 1080/814).
-export const W = 1080, H = 1440;
+// On a phone the picture is taller (screen.js): the scene is still laid out on this panel, enlarged about the screen's middle.
+export { W, H };
 // Screen effects (background prefabs such as the black fog): world units to the screen's height, one value for all of
 // them. Fitted on the black fog against the real client (probe_state2, 2026-11-16, after the noise fix in bgfx.js): no
 // size fits both of its states (state 0 wants about 5.0, state 1 about 5.4-6); 5.4 is state 1's, which 65 of the 73
 // fog lines use (four runs pooled: state 1 +0.6 levels, state 0 11 too dark). docs/notes/v4-fog.md
 const EFFECT_UNITS = 5.4;
+// a phone shows a background near its own size: no smaller copies of it to make at every change of place
+const BG_TEXTURE = isTouch ? { mipmap: PIXI.MIPMAP_MODES.OFF } : undefined;
 export const REC = W / 814;
 export const BG_SCALE = 920 / 814;
 
@@ -81,7 +86,7 @@ const num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
 // Refitted 2026-11-17 against the real client with the scenario known (fidelity.js &fit=1, renders at the client's own
 // 1080 x 1440 then scaled down; 32 frames of cl_cal_motions): background 1.1096 (was 1/0.9), card layer 1.002 and 5 px
 // higher, 1 px right; scene correlation 0.963 -> 0.973, and on the held-out cl_mlong_x1 0.976
-export const CLIENT_FRAME = { bg: num('bgzoom', 1.10961), card: num('cardzoom', 1.002), ppu: num('ppu', 270), pivotY: num('pivot', H / 2),
+export const CLIENT_FRAME = { bg: num('bgzoom', 1.10961), card: num('cardzoom', 1.002), ppu: num('ppu', 270), pivotY: num('pivot', PANEL_H / 2),
   bgx: num('bgx', 0), bgy: num('bgy', 0), cardx: num('cardx', 1), cardy: num('cardy', -5) };
 // the story channel's phone captures (st_, normalize_recording.py): the tall screen draws the background 1.0645 times
 // larger against the characters than the 3:4 one
@@ -175,7 +180,12 @@ export class Stage {
       fetch(`/ui/anims/CardQuake_${c}.json`).then(r => r.json()).then(a => { this.quakeClips[c] = a; }).catch(() => {});
     }
     this.effectUnits = EFFECT_UNITS;
-    this.root.addChild(this.bgLayer, this.bgEffectLayer, this.cardLayer, this.effectLayer, this.movieLayer);
+    this.movieLayer.y = PANEL_Y;
+    this.pressLayer = new PIXI.Container();       // the pressed choice's card, in the panel's units
+    this.pressLayer.pivot.set(W / 2, PANEL_H / 2);
+    this.pressLayer.position.set(W / 2, H / 2);
+    this.pressLayer.scale.set(PANEL_Z);
+    this.root.addChild(this.bgLayer, this.bgEffectLayer, this.cardLayer, this.effectLayer, this.movieLayer, this.pressLayer);
     // every uniform must exist before the first render: Pixi binds the sampler set it sees then
     // (neutral until the lighting table loads: identity LUT, white light)
     const neutral = () => ({
@@ -255,7 +265,7 @@ export class Stage {
     this.effectDef = fetch(`/bgfx/${prefab}.json`).then(r => r.json()).catch(() => null);
     const def = await this.effectDef;
     if (!def || name !== this.effectName) return;
-    this.effect = new BackgroundFx(def, H / this.effectUnits, [0, 0, W, H], state);
+    this.effect = new BackgroundFx(def, PANEL_H / this.effectUnits, [0, 0, W, PANEL_H], state);
     const targetLayer = /^adv_ef_invisible_(big_)?dark_smoke$/.test(prefab) ? this.bgEffectLayer : this.effectLayer;
     targetLayer.addChild(this.effect.view);
   }
@@ -267,7 +277,7 @@ export class Stage {
     const epoch = this.fxEpoch = this.fxEpoch || 0;
     const fx = await loadFx(name);
     if (!fx) return;
-    const e = new FxEffect(fx.def, H / this.effectUnits, [W / 2, H / 2], fx.meshes);
+    const e = new FxEffect(fx.def, PANEL_H / this.effectUnits, [W / 2, PANEL_H / 2], fx.meshes);
     if (e.looping && this.fxEpoch !== epoch) { e.destroy(); return; }
     this.effectLayer.addChild(e.view);
     this.oneShots.add(e);
@@ -334,7 +344,7 @@ export class Stage {
     this.quakeOffset = [dx, dy];
     const f = this.frame || {};
     for (const [layer, ox, oy] of [[this.bgLayer, f.bgx, f.bgy], [this.bgEffectLayer, f.bgx, f.bgy], [this.effectLayer, f.bgx, f.bgy], [this.cardLayer, f.cardx, f.cardy]]) {
-      layer.position.set(W / 2 + dx + (ox || 0), H / 2 - dy + (oy || 0));
+      layer.position.set(W / 2 + (dx + (ox || 0)) * PANEL_Z, H / 2 + ((oy || 0) - dy) * PANEL_Z);
     }
   }
 
@@ -351,7 +361,7 @@ export class Stage {
     this.setLighting(name);
     const pic = name.startsWith('adv_pic_');
     const [tex, fx] = await Promise.all([
-      PIXI.Texture.fromURL(pic ? `/pic/${name}.png` : `/bg/${name}.png`).catch(() => null),
+      PIXI.Texture.fromURL(imageUrl(pic ? `/pic/${name}.png` : `/bg/${name}.png`), BG_TEXTURE).catch(() => null),
       this.fxNames.has(name) ? this.bgfxJson(name) : null,
     ]);
     if (name !== this.bgName) return;                  // superseded while loading
@@ -361,7 +371,15 @@ export class Stage {
     if (!tex) return;
     if (pic) {
       // anime pictures (adv_pic_*) are framed like the anime clips: a square on black, tagged
-      this.bgLayer.addChild(new PIXI.Graphics().beginFill(0).drawRect(0, 0, W, H).endFill(), ...this.clipFrame(tex));
+      const black = new PIXI.Graphics().beginFill(0).drawRect(0, TALL ? -PANEL_H : 0, W, TALL ? PANEL_H * 3 : PANEL_H).endFill();
+      const picture = new PIXI.Container();
+      picture.addChild(...this.clipFrame(tex));
+      if (TALL) {                                      // as wide as the screen, like the clips (the background's zoom undone)
+        picture.pivot.set(W / 2, PANEL_H / 2);
+        picture.position.set(W / 2, PANEL_H / 2);
+        picture.scale.set(1 / this.bgLayer.scale.x);
+      }
+      this.bgLayer.addChild(black, picture);
       return;
     }
     // the square texture is stretched to the screen's aspect with 13% overscan,
@@ -369,8 +387,8 @@ export class Stage {
     // backstreet and forest frames both, corr 0.92 / 0.83)
     const s = new PIXI.Sprite(tex);
     s.width = W * BG_SCALE;
-    s.height = H * BG_SCALE;
-    s.position.set((W - s.width) / 2, (H - s.height) / 2);
+    s.height = PANEL_H * BG_SCALE;
+    s.position.set((W - s.width) / 2, (PANEL_H - s.height) / 2);
     this.bgLayer.addChild(s);
     // the prefab's particle systems / shader quads, laid over the quad (1 unit = its width)
     if (fx) {
@@ -428,6 +446,17 @@ export class Stage {
     return this.models.get(key);
   }
 
+  // The option layer (a bruised face, a collar off) holds across lines, not into another section: the models are kept, so a
+  // section begun afresh would show the last one's
+  async resetOptions() {
+    for (const [key, p] of this.models) {
+      const m = await p;
+      if (!m?.animator?.options?.size) continue;
+      m.animator.options.clear();
+      for (const o of Stage.DEFAULT_OPTIONS[key.split('#')[0]] || []) m.animator.playOption(o, 0);
+    }
+  }
+
   // A model load can move the Cubism Core heap (Animator.heap): every model still on an older heap is given views on the
   // new one, or it stands still. The heap only grows, so the largest buffer is the current one.
   rebindHeap(m) {
@@ -447,8 +476,9 @@ export class Stage {
   // its effects zoom with frame.bg, the characters with frame.card, both about the panel centre.
   setFraming(frame) {
     this.frame = frame;
-    for (const [layer, z] of [[this.bgLayer, frame.bg], [this.bgEffectLayer, frame.bg], [this.effectLayer, frame.bg], [this.cardLayer, frame.card]]) {
-      layer.pivot.set(W / 2, H / 2);
+    for (const [layer, z] of [[this.bgLayer, frame.bg * BG_Z], [this.bgEffectLayer, frame.bg * FX_Z], [this.effectLayer, frame.bg * FX_Z],
+      [this.cardLayer, frame.card * PANEL_Z]]) {
+      layer.pivot.set(W / 2, PANEL_H / 2);
       layer.scale.set(z);
     }
     this.setQuakeOffset(...this.quakeOffset);
@@ -526,6 +556,14 @@ export class Stage {
     this.stopMovie();
   }
 
+  // the background's blur between cards: eight passes over the picture. A phone makes them at half the size, which a blurred
+  // picture does not show
+  blurFilter() {
+    const f = new PIXI.filters.BlurFilter(0, 4);
+    if (isTouch) f.resolution = this.app.renderer.resolution / 2;
+    return f;
+  }
+
   // onSet: called once the new cast is set, before it fades in: the line's motions start with the card, as the client passes
   // them with it (ADVUtil.SetLive2D(character, motion)); returns whether it was called (an unchanged cast with no background
   // to dissolve returns at once)
@@ -535,7 +573,7 @@ export class Stage {
     this.pendingBg = null;
     if (key === this.castKey && !bg) return false;
     if (Array.isArray(id) && !id.length) id = null;
-    const blur = new PIXI.filters.BlurFilter(0, 4);
+    const blur = this.blurFilter();
     this.bgLayer.filters = [blur];
     const tween = (ms, f) => new Promise(resolve => {
       let t = 0;
@@ -565,9 +603,28 @@ export class Stage {
   // away and the screen stays blurred and empty until the next line brings the card back.
   // Geometry from the recordings (02 10:00.2): the card shows panel rows 188-1005 at 0.661,
   // framed at x 140, y 360 (814x1080 panel px).
+  // the scene as the 3:4 panel shows it (on a phone the card holds more of the picture's width than the screen does)
+  panelShot() {
+    const shot = PIXI.RenderTexture.create({ width: W, height: PANEL_H });
+    const { root, cardLayer, cardFilter } = this;
+    if (TALL) {
+      root.scale.set(1 / PANEL_Z);
+      root.position.set(W / 2 - W / 2 / PANEL_Z, PANEL_H / 2 - H / 2 / PANEL_Z);
+      cardLayer.filterArea = root.filterArea = new PIXI.Rectangle(0, 0, W, PANEL_H);
+      cardFilter.uniforms.screenH = PANEL_H;
+    }
+    this.app.renderer.render(root, { renderTexture: shot });
+    if (TALL) {
+      root.scale.set(1);
+      root.position.set(0, 0);
+      cardLayer.filterArea = root.filterArea = this.app.screen;
+      cardFilter.uniforms.screenH = H;
+    }
+    return shot;
+  }
+
   async cardPress() {
-    const shot = PIXI.RenderTexture.create({ width: W, height: H });
-    this.app.renderer.render(this.root, { renderTexture: shot });
+    const shot = this.panelShot();
     const k = 0.661, top = 188 * REC, rows = 817 * REC;
     const card = new PIXI.Container();
     const frame = new PIXI.Graphics().beginFill(0xffffff, 0.9).drawRect(-6, -6, W * k + 12, rows * k + 12).endFill();
@@ -577,11 +634,11 @@ export class Stage {
     card.pivot.set(W * k / 2, rows * k / 2);
     card.position.set(W / 2, 360 * REC + rows * k / 2);
     this.pressCard = { card, shot, prevFilters: this.bgLayer.filters };
-    const blur = new PIXI.filters.BlurFilter(0, 4), dim = new PIXI.filters.ColorMatrixFilter();
+    const blur = this.blurFilter(), dim = new PIXI.filters.ColorMatrixFilter();
     this.bgLayer.filters = [blur, dim];
     this.cardLayer.alpha = 0;
     this.effectLayer.alpha = 0;
-    this.root.addChild(card);
+    this.pressLayer.addChild(card);
     await this.tween(100, t => {
       blur.blur = 24 * t;
       dim.brightness(1 - 0.4 * t, false);
@@ -715,7 +772,7 @@ export class Stage {
     const video = document.createElement('video');
     video.src = `/movie/${name}.webm`;
     video.playsInline = true;
-    const black = new PIXI.Graphics().beginFill(0).drawRect(0, 0, W, H).endFill();
+    const black = new PIXI.Graphics().beginFill(0).drawRect(0, -PANEL_Y, W, H).endFill();
     const frame = this.clipFrame(PIXI.Texture.from(video), geometry);
     this.movieSprite = frame[0];
     this.movieLayer.addChild(black, ...frame);
@@ -767,7 +824,7 @@ export class Stage {
   async preloadBackground(name) {
     if (!name) return;
     await this.ready;
-    PIXI.Texture.fromURL(name.startsWith('adv_pic_') ? `/pic/${name}.png` : `/bg/${name}.png`).catch(() => null);
+    PIXI.Texture.fromURL(imageUrl(name.startsWith('adv_pic_') ? `/pic/${name}.png` : `/bg/${name}.png`), BG_TEXTURE).catch(() => null);
     if (this.fxNames?.has(name)) this.bgfxJson(name);
   }
 

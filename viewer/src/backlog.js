@@ -18,9 +18,10 @@
 import * as PIXI from 'pixi.js';
 import { loadPrefab, loadClip, TMPText } from './unityui.js';
 import { W, H, releaseMedia } from './stage.js';
+import { FH, K, SAFE_TOP } from './screen.js';
 
-const FRAME_W = 1080, FRAME_H = 1920;
-const LIST_H = FRAME_H - 244, ROW = 234, PAD = 10, POOL = 10;
+const FRAME_W = 1080, FRAME_H = FH;
+const LIST_H = FRAME_H - 244, ROW = 234, PAD = 10, POOL = Math.max(10, Math.ceil(LIST_H / 234) + 2);
 const CELL_H = 224;
 const COLORS = { story: 0xcdb6d3, name: 0xd1abf2, nameBranch: 0xff4895, talk: 0xffffff, talkBranch: 0xffaace };
 
@@ -47,7 +48,7 @@ export class Backlog {
       talk: { ...findComp(cell, 'txt_talk', 'TextMeshProUGUI'), m_textAlignment: 257 },
       close: findComp(ui, 'txt_title', 'TextMeshProUGUI'),
     };
-    const k = Math.min(W / FRAME_W, H / FRAME_H);
+    const k = K;
     this.k = k;
     this.layer = new PIXI.Container();
     this.layer.visible = false;
@@ -56,7 +57,7 @@ export class Backlog {
     this.layer.addChild(new PIXI.Graphics().beginFill(0x000000, 0.851).drawRect(0, 0, W, H).endFill());
     this.frame = new PIXI.Container();
     this.frame.scale.set(k);
-    this.frame.position.set((W - FRAME_W * k) / 2, (H - FRAME_H * k) / 2);
+    this.frame.position.set((W - FRAME_W * k) / 2, SAFE_TOP + (H - SAFE_TOP - FRAME_H * k) / 2);
     this.layer.addChild(this.frame);
     // the list, masked to its viewport
     this.list = new PIXI.Container();
@@ -102,6 +103,7 @@ export class Backlog {
     story.setColor(COLORS.story);
     const name = new TMPText(this.style.name, 812, 53);
     const talk = new TMPText(this.style.talk, 773, 600);
+    talk.setWordsBox({ h: CELL_H - 63 });                  // four translated lines stay in their cell
     const voice = new PIXI.Container();
     const tex = n => PIXI.Texture.from(`/ui/${n}.png`);
     const vb = new PIXI.Sprite(tex('btn_slider_02'));

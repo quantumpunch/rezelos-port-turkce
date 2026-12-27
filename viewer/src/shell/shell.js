@@ -13,29 +13,49 @@
 // The home character uses the game's actual Live2D models (viewer/public/live2d/<id>); characters are listed on the
 // home-character screen. The text table and the sprites come from the extraction (extract_shell.py).
 import * as PIXI from 'pixi.js';
+import { isTouch, SAFE_TOP, TALL } from '../screen.js';
+import { QUALITY, qualityOf, setQuality, showFps } from '../quality.js';
 import { CHARACTERS, DEFAULT_CHARACTER, getCharacter } from './characters.js';
 import { Progression } from './progress.js';
+import { saveBackup, pickBackup, restoreBackup } from './backup.js';
+import { KEYS, write, saveFolder, onMerged } from '../saves.js';
 import { W, H, family, talkTime, releaseMedia } from '../stage.js';
 import { nextState } from '../live2d_motion.js';
+import { relabel } from '../unityui.js';
+import { LANGUAGES, setLanguage, lineText, nameText, branchText, isTranslated, hasWords, room, uiText, imageUrl } from '../lang.js';
 import {
-  FW, FH, K, VIS_X0, VIS_W, initUI, t, img, imgAt, fill, label, labelAt, button, commonButton, roundButton, tween, ease,
+  FW, FH, K, VIS_X0, VIS_W, initUI, t, img, imgAt, fill, label, labelAt, evenly, button, commonButton, roundButton, tween, ease,
   clip, ScrollList, settings, saveSettings, click,
 } from './ui.js';
 
-const SAVE_KEY = 'rezelos.saves', PROGRESS_KEY = 'rezelos.progress';
+const SAVE_KEY = KEYS.saves, PROGRESS_KEY = KEYS.progress;
 // the story select's and the section select's background (the client's memory door, as in its story screens)
 const STORY_BG = 'home_bg002a_memory_door';
 const SLOTS = 12;
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  set: write,
 };
+
+// a saved line's start for the resume banner (a translation: what two lines hold)
+const preview = text => {
+  const s = clean(text);
+  return isWords(s) && s.length > 56 ? `${s.slice(0, 54).trimEnd()}…` : s.slice(0, isWords(s) ? room(40) : 40);
+};
+const isWords = text => hasWords(String(text || ''));
+// the lines a wrapped text takes at its full size
+function lineCount(text, style) {
+  const l = label(text, { ...style, h: 9999 });
+  const n = l.tmp.lay.lines.length;
+  l.view.destroy({ children: true });
+  return n;
+}
 
 // a frame-space container (1080 x 1920, scaled into the stage)
 function frame() {
   const f = new PIXI.Container();
   // UI clips scale the SafeArea about its centre
-  f.setClipScale = s => { f.scale.set(K * s); f.position.set((W - FW * K * s) / 2, (H - FH * K * s) / 2); };
+  f.setClipScale = s => { f.scale.set(K * s); f.position.set((W - FW * K * s) / 2, SAFE_TOP + (H - SAFE_TOP - FH * K * s) / 2); };
   f.setClipScale(1);
   return f;
 }
@@ -45,7 +65,7 @@ function cover(url, { dim = 0 } = {}) {
   const c = new PIXI.Container();
   const s = PIXI.Sprite.from(url);
   const fit = () => {
-    if (!s.texture.valid) return;
+    if (s.destroyed || !s.texture.valid) return;        // (the screen can be left before its picture is there)
     const k = Math.max(W / s.texture.width, H / s.texture.height);
     s.scale.set(k);
     s.position.set((W - s.texture.width * k) / 2, (H - s.texture.height * k) / 2);
@@ -126,6 +146,8 @@ export class Shell {
     this.dialogs = [];
     this.saves = store.get(SAVE_KEY, {});
     this.progress = store.get(PROGRESS_KEY, { cleared: {}, seen: {} });
+    // another browser's window saved meanwhile (saves.js): its slots and progress join the ones held here
+    onMerged(d => { Object.assign(this.saves, d.saves); Object.assign(this.progress, d.progress); });
   }
 
   async init() {
@@ -154,14 +176,16 @@ export class Shell {
     this.app.stage.addChild(this.layer);
     this.applyAudioSettings();
     // browsers keep audio off until the page is used: the home music starts with the first press
+    // (a finger counts as using it only once it is lifted)
+    const press = isTouch ? 'pointerup' : 'pointerdown';
     const unlock = () => {
       this.unlocked = true;
       if (this.pendingGreet) { const g = this.pendingGreet; this.pendingGreet = null; setTimeout(g, 50); }
       if (this.screen && this.screen !== 'game') this.homeMusic();
-      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener(press, unlock, true);
       window.removeEventListener('keydown', unlock, true);
     };
-    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener(press, unlock, true);
     window.addEventListener('keydown', unlock, true);
     this.app.view.addEventListener('wheel', e => {
       if (!this.active) return;
@@ -335,6 +359,7 @@ export class Shell {
     this.stage.clear();
     this.player.setSpeed(false);                 // x5 scales the shared ticker: the home character would run at x5
     this.player.gui.view.visible = false;
+    this.stage.root.visible = false;             // empty and covered, it still cost its full-screen passes
     await (!sec ? this.show('home') : sec.scenes?.length ? this.show('chart', sec) : this.show('sections', sec.chapter));
   }
 
@@ -343,6 +368,7 @@ export class Shell {
     await this.gameReady;                        // the story's GUI, log and clip list load behind the home screen
     this.hide();
     this.player.gui.view.visible = true;
+    this.stage.root.visible = true;
     this.player.setAuto(settings.auto);
     this.player.setSpeed(settings.speed);
     this.player.textOption = settings.textSpeed;
@@ -370,7 +396,7 @@ export class Shell {
   // the client's story pictures (extract_story_ui.py): a chapter's diamond (ADV_CH_NN), a scene's thumbnail (adv_sc_<id>);
   // null where the bundles have none (the caller falls back to a background)
   chapterPic(ch) { return this.chart?.chapters?.has(ch.id) ? `/ui/story/ch/${ch.id}.jpg` : null; }
-  scenePic(id) { return this.chart?.thumbs?.has(id) ? `/ui/story/sc/${id}.jpg` : null; }
+  scenePic(id) { return this.chart?.thumbs?.has(id) ? imageUrl(`/ui/story/sc/${id}.jpg`) : null; }
   // a section's picture: its root scene's thumbnail (the first one it has), else its first background
   sectionPic(s) {
     const pos = this.chart?.sections?.[s.id] || {};
@@ -398,7 +424,7 @@ export class Shell {
     const baseScale = c.height / origH;
     m.scale.set(baseScale);
     m.anchor.set(0.5, 0);
-    m.position.set(FW / 2 + (c.centerX - 540) + pairDx(slot), c.top / K + 30);
+    m.position.set(FW / 2 + (c.centerX - 540) + pairDx(slot), c.top / 0.75 + 30 + (FH - 1920) / 2);
   }
 
   placeStoryModel(m, id, slot = -1) {
@@ -408,7 +434,7 @@ export class Shell {
     m.scale.set(baseScale * 0.8);
     m.anchor.set(0.5, 0);
     // (a pair a little closer than at home: the left one would be cut by the frame's edge)
-    m.position.set(FW / 2 - 220 + (c.centerX - 540) * 0.8 + pairDx(slot) * 0.65, c.top / K + 60);
+    m.position.set(FW / 2 - 220 + (c.centerX - 540) * 0.8 + pairDx(slot) * 0.65, c.top / 0.75 + 60 + (FH - 1920) / 2);
   }
 
   placePreviewModel(m, id, slot = -1) {
@@ -556,21 +582,24 @@ export class Shell {
     // fills it) and has no left/right form: with a pair it stays as it is. (The large balloon with a tail turned to the
     // speaker, root_balloon_l / parts_l / parts_r, belongs to the zoomed home, home_ui_balloon: the menus faded out, the
     // balloon low on the screen; normal home fades it to nothing.) txt_talk: Matisse 36 in 367 x 99, 24 above the
-    // centre, wrapped; the client cut longer text off (ellipsis), here it shrinks to its 20 minimum first (the lines are
-    // transcripts of the voices, most 20-60 characters: the cell was laid out for 20).
+    // centre, wrapped; the client cut longer text off (ellipsis), here it shrinks first. The lines are transcripts of the
+    // voices, most 20-60 characters, a translation's twice that, and the cell was laid out for 20: it is 760 x 300 here (the
+    // tail's tip where it was from its right edge), from the frame's left edge to the buttons, with 560 x 190 for the text.
     const balloon = new PIXI.Container();
-    balloon.position.set(FW / 2 - 556.7 + 540 / 2, 315.3);
-    balloon.addChild(imgAt('base_balloon_01', 0, 0, 457, 181));
-    balloon.text = labelAt(balloon, '', -4, -24, { size: 36, min: 20, color: '#51505a', w: 367, h: 99, wrap: true, lineSpacing: 13 });
+    balloon.position.set(VIS_X0 + 30 + 760 / 2, 270);
+    balloon.addChild(imgAt('base_balloon_01', 0, 0, 760, 300));
+    balloon.text = labelAt(balloon, '', 0, -32, { size: 36, min: 20, color: '#51505a', w: 560, h: 180, wrap: true, lineSpacing: 13 });
     balloon.visible = false;
     f.addChild(balloon);
     // root_balloon_l, the zoomed home's balloon (home_balloon_l): home_big_balloon sliced to 1050 wide and 237 high (its
-    // minimum: padding 40 around txt_tell), its centre 386 above the bottom, the sprite twice (img_base and its inner
+    // minimum: padding 40 around txt_tell), the sprite twice (img_base and its inner
     // copy), the blur behind it 600 x 300 larger; txt_tell Matisse 40 (auto 18-40) in 880, left-aligned, line spacing 9;
-    // the tail above the top edge, parts_l 241 in from the left or parts_r (mirrored) 241 in from the right
+    // the tail, parts_l 241 in from the left or parts_r (mirrored) 241 in from the right. In the client it is low on the
+    // screen (its centre 386 above the bottom, the tail on its top edge), over the faces of the short characters: here it
+    // is above them, the tail on its bottom edge
     const LW = 1050, LH = 237;
     const large = new PIXI.Container();
-    large.position.set(FW / 2, FH - 386);
+    large.position.set(FW / 2, 200);
     const blur = img('home_big_balloon_blur', LW + 600, LH + 300);
     blur.position.set(-(LW + 600) / 2, -(LH + 300) / 2);
     large.addChild(blur);
@@ -579,7 +608,8 @@ export class Shell {
       const s = img('home_big_balloon_parts', 64, 87);
       s.anchor.set(0.5);
       s.scale.x *= sx;
-      s.position.set(-sx * (LW / 2 - 241), -LH / 2 - 43.5);
+      s.scale.y *= -1;
+      s.position.set(-sx * (LW / 2 - 241), LH / 2 + 43.5);
       large.addChild(s);
       return s;
     });
@@ -801,6 +831,7 @@ export class Shell {
 
   // home_main_btn: diamond base with a banner (adv_btn) or a plain base (the upgrade page's buttons), title and deco text
   mainButton({ banner = null, base = null, title, deco, small = false }, onTap) {
+    if (hasWords(uiText(title))) deco = '';                 // the title's English twin: a second time the same word
     const v = new PIXI.Container();
     const face = new PIXI.Container();
     v.addChild(face);
@@ -830,7 +861,7 @@ export class Shell {
     if (auto) {
       const s = this.story.find(x => x.id === auto.section);
       labelAt(v, s ? this.sectionLabel(s) : `#${auto.section}`, -76, -35, { size: 40, color: '#ffffff', w: 456, align: 'left', min: 22, ellipsis: true });
-      labelAt(v, `${stamp(auto.time)}　${clean(auto.text).slice(0, 40)}`, -69, 40, { size: 28, color: '#efdfff', w: 467, h: 76, align: 'left', valign: 'top', font: 'DB', wrap: true });
+      labelAt(v, `${stamp(auto.time)}　${preview(auto.text)}`, -69, 40, { size: 28, color: '#efdfff', w: 467, h: 76, align: 'left', valign: 'top', font: 'DB', wrap: true });
     } else {
       labelAt(v, 'つづきはありません', -76, -35, { size: 40, color: '#ffffff', w: 456, align: 'left' });
       labelAt(v, 'ストーリーの続きから遊べます', -69, 30, { size: 28, color: '#efdfff', w: 467, align: 'left', font: 'DB' });
@@ -847,12 +878,13 @@ export class Shell {
   chapterLabel(ch) {
     if (ch.id === 0) return '序章';
     if (this.isEvent(ch)) return ch.name.replace(/\s*\([^)]*\)$/, '');
-    return t('adv_select_cell_title', ch.id) || ch.title;
+    // the master's own title: ids and numbers part after chapter 2 (3 is 新章１, 4 is 第3章前編)
+    return ch.title || t('adv_select_cell_title', ch.id);
   }
   // the chapter's full title: 第N章 and its name, or the name as it is for chapters that are not numbered (新章4 名探偵スバル)
   chapterTitle(ch) {
     if (ch.id === 0) return 'プロローグ';
-    return /^第\d+章/.test(ch.name) ? `${this.chapterLabel(ch)}　${ch.name.replace(/^第\d+章\s*/, '')}` : ch.name;
+    return /^第\d+章\s/.test(ch.name) ? `${this.chapterLabel(ch)}　${ch.name.replace(/^第\d+章\s*/, '')}` : ch.name;
   }
   sectionLabel(s) {
     const route = s.route && s.route !== '本編' ? `　${s.route.replace(/^本編：/, '')}` : '';
@@ -1018,7 +1050,16 @@ export class Shell {
       thumb.addChild(s);
     });
     face.addChild(imgAt('img_adv_quest_base_03', 0, 116, 368, 185));
-    labelAt(face, this.chapterLabel(ch), 0, 66, { size: 40, color: '#eefeff', w: 220 });
+    const name = labelAt(face, this.chapterLabel(ch), 0, 66, { size: 40, color: '#eefeff', w: 220 });
+    if (name.tmp.words && name.tmp.lay.size < 34) {
+      // a long translated name (an event's): up to three lines above the rule, where the diamond is wide, on a shade
+      name.view.destroy({ children: true });
+      const shade = new PIXI.Graphics().beginFill(0x10303c, 0.55).drawRect(-178, -34, 356, 212).endFill();
+      thumb.addChild(shade);
+      shade.zIndex = 1;
+      thumb.sortableChildren = true;
+      labelAt(face, this.chapterLabel(ch), 0, 32, { size: 32, min: 18, color: '#eefeff', w: 250, h: 104, wrap: true });
+    }
     labelAt(face, 'story', 0, 109, { size: 22, color: '#ffffff', w: 144, spacing: 3 });
     if (!this.playable(ch) || !this.prog.chapterOpen(ch)) {
       // 未収録, or locked by its condition (adv_select_cell: the lock and 開放条件)
@@ -1030,7 +1071,7 @@ export class Shell {
       const n = secs.filter(s => this.progress.cleared[s.id]).length;
       if (n) {
         face.addChild(imgAt('img_adv_quest_label', 0, 151, 200, 52));
-        labelAt(face, n === secs.length ? 'Complete' : 'Clear', 0, 158, { size: 28, color: '#ffffff', w: 149 });
+        labelAt(face, n === secs.length ? 'Complete' : 'Clear', 0, 158, { size: 28, color: '#5b4f86', w: 149 });
       }
     }
     button(v, onTap, { hit: new PIXI.Polygon([0, -200, 200, 0, 0, 200, -200, 0]), press: face });
@@ -1249,12 +1290,14 @@ export class Shell {
     labelAt(head, this.chapterTitle(ch), 0, -50, { size: 40, color: '#eff4f6', w: 920 });
     // each count with a crown once it is full (ic_complete)
     const row = (title, n, max, y) => {
-      labelAt(head, title, -449 + 150, y, { size: 32, color: '#b6adbc', w: 300, align: 'left', font: 'DB' });
-      labelAt(head, `${n}/${max}`, -139.3 + 136, y, { size: 32, color: n === max && max ? '#34ffdb' : '#b6adbc', w: 272, align: 'left', font: 'DB' });
-      if (max && n === max) head.addChild(imgAt('ic_complete', 30, y - 2, 42, 29));
+      const more = isWords(uiText(title)) ? 34 : 0;           // a translated title gets a little more room
+      const name = labelAt(head, title, -449 + (300 + more) / 2, y, { size: 32, color: '#b6adbc', w: 300 + more - 12 * !!more, align: 'left', font: 'DB' });
+      const count = labelAt(head, `${n}/${max}`, -139.3 + 136 + more, y, { size: 32, color: n === max && max ? '#34ffdb' : '#b6adbc', w: 272, align: 'left', font: 'DB' });
+      if (max && n === max) head.addChild(imgAt('ic_complete', Math.max(30 + more, -139.3 + more + count.tmp.measure(count.tmp.full, count.tmp.lay.size) + 34), y - 2, 42, 29));
+      return name;
     };
-    row(t('adv_section_chart_txt_chapter_end'), ends.filter(cleared).length, ends.length, 22);
-    row(t('adv_section_chart_txt_complete_num'), secs.filter(cleared).length, secs.length, 61);
+    evenly([row(t('adv_section_chart_txt_chapter_end'), ends.filter(cleared).length, ends.length, 22),
+      row(t('adv_section_chart_txt_complete_num'), secs.filter(cleared).length, secs.length, 61)]);
     f.addChild(head);
     this.backButtons(f, () => this.show('story', ch.id));
 
@@ -1359,7 +1402,7 @@ export class Shell {
         const b = new PIXI.Container();
         b.position.set(-196, -40);
         b.addChild(imgAt('img_adv_quest_label', 0, 0, 150, 40));
-        labelAt(b, 'Clear', 0, -2, { size: 26, color: '#5b4f86', w: 140 });
+        labelAt(b, 'Clear', 0, 5, { size: 26, color: '#5b4f86', w: 140 });
         face.addChild(b);
       }
     }
@@ -1376,16 +1419,24 @@ export class Shell {
       : P.conditions(s).map(c => ({ text: c.text, met: P.condMet(c) }));
     const sc = chapter && P.data.chapters[chapter.id]?.shortcut;
     if (sc) conds.push({ text: `「${sc.name}」を入手する`, met: false, or: true });
-    const rowH = 150;
-    const h = 190 + 150 + conds.length * rowH + 200;
+    const COND = { size: 30, color: '#51505a', w: 620, align: 'left', font: 'DB', wrap: true };
+    // a row is 150 high; a translation that needs more lines than that holds gets them
+    let below = 150;
+    for (const c of conds) {
+      const text = uiText(c.text);
+      c.y = below;
+      c.h = !hasWords(text) ? 150 : Math.max(150, 76 + lineCount(text, COND) * 42);
+      below += c.h;
+    }
+    const h = 190 + below + 200;
     const d = this.dialog(t('adv_condition__title'), { height: Math.min(1700, h) });
     labelAt(d.body, chapter ? this.chapterLabel(chapter) : this.sectionLabel(s), 0, 30, { size: 36, color: '#51505a', w: 760, font: 'B' });
     labelAt(d.body, t(chapter ? 'adv_condition__ex_Battle' : 'adv_condition__ex_Section'), 0, 90, { size: 30, color: '#6c6878', w: 760, font: 'DB' });
     d.body.addChild(imgAt('img_line_01', 0, 130, 790, 4));
-    conds.forEach((c, i) => {
-      const y = 150 + i * rowH;
+    conds.forEach(c => {
+      const { y, h: rowH } = c;
       d.body.addChild(imgAt('menu_home_chara_base', 0, y + rowH / 2 - 6, 800, rowH - 16));
-      labelAt(d.body, `${c.or ? 'または　' : ''}${c.text}`, -60, y + rowH / 2 - 6, { size: 30, color: '#51505a', w: 620, h: rowH - 30, align: 'left', font: 'DB', wrap: true });
+      labelAt(d.body, `${c.or ? 'または　' : ''}${c.text}`, -60, y + rowH / 2 - 6, { ...COND, h: rowH - 30 });
       const tag = new PIXI.Container();
       tag.position.set(320, y + rowH / 2 - 6);
       tag.addChild(imgAt(c.met ? 'btn_common_m_01' : 'btn_common_m_02', 0, 0, 130, 56));
@@ -1393,7 +1444,7 @@ export class Shell {
       d.body.addChild(tag);
     });
     const close = commonButton('閉じる', () => this.closeDialog(d), { w: 400 });
-    close.position.set(0, 150 + conds.length * rowH + 80);
+    close.position.set(0, below + 80);
     d.body.addChild(close);
     d.primary = () => this.closeDialog(d);
   }
@@ -1663,21 +1714,22 @@ export class Shell {
       const b = new PIXI.Container();
       const face = new PIXI.Container();
       face.addChild(imgAt('btn_common_s_01', 0, 0, 300, 70));
-      labelAt(face, text, 0, -2, { size: 30, color: '#4a4953', w: 280, font: 'DB' });
+      b.label = labelAt(face, text, 0, -2, { size: 30, color: '#4a4953', w: 270, font: 'DB' });
       b.addChild(face);
       b.position.set(x, FH - PANEL + 70);
       button(b, fn, { hit: new PIXI.Rectangle(-150, -35, 300, 70), press: face });
       f.addChild(b);
       return b;
     };
-    sub(t('adv_section_chart_txt_to_start_btn'), FW / 2 - 330, () => { const r = order.find(n => n.entry) || order[0]; if (r) pick(r, true); });
-    sub(t('adv_section_chart_txt_location_btn'), FW / 2, () => { if (next) pick(next, true); });
+    const startBtn = sub(t('adv_section_chart_txt_to_start_btn'), FW / 2 - 330, () => { const r = order.find(n => n.entry) || order[0]; if (r) pick(r, true); });
+    const hereBtn = sub(t('adv_section_chart_txt_location_btn'), FW / 2, () => { if (next) pick(next, true); });
     const openBtn = sub(t('adv_section_chart_txt_openable_scene'), FW / 2 + 330, () => {
       const list = unseenOpen();
       if (!list.length) return;
       cycle = (cycle + 1) % list.length;
       pick(list[cycle], true);
     });
+    evenly([startBtn.label, hereBtn.label, openBtn.label]);
     if (!unseenOpen().length) openBtn.alpha = 0.5;
     const goBtn = commonButton(t('adv_section_chart_txt_go_next_btn'), () => go(picked), { kind: 'purple', w: 460 });
     goBtn.position.set(FW / 2, FH - PANEL + 250);
@@ -1906,7 +1958,9 @@ export class Shell {
     }
     v.addChild(ic);
     labelAt(v, c.title, 520 + 105, 112 - 66 + 4, { size: 42, color: '#51505a', w: 710, align: 'left', spacing: 1 });
-    labelAt(v, c.quote || 'タップでプレビュー', 520 - 59 + 40, 112 + 0, { size: 28, color: '#8a8794', w: 460, align: 'left', font: 'DB' });
+    const quote = c.quote || 'タップでプレビュー';
+    if (uiText(quote) === quote) labelAt(v, quote, 520 - 59 + 40, 112 + 0, { size: 28, color: '#8a8794', w: 460, align: 'left', font: 'DB' });
+    else labelAt(v, quote, 271 + 190, 93 + 38, { size: 28, color: '#8a8794', w: 380, h: 76, align: 'left', valign: 'top', font: 'DB', wrap: true });   // translated: two lines, up to the button
     // the row (outside the button) previews the look
     base.interactive = true;
     base.on('pointertap', () => onPreview(c.id));
@@ -1915,7 +1969,7 @@ export class Shell {
     const on = current() === c.id;
     if (on) {
       v.addChild(imgAt('menu_home_chara_selecting', 520 + 314, 112 + 36, 354, 83));
-      labelAt(v, t('menu_home_character_setting'), 520 + 314, 112 + 36, { size: 44, color: '#ffffff', w: 256, spacing: 1 });
+      labelAt(v, t('menu_home_character_setting'), 520 + 314, 112 + 36, { size: 44, wordsMax: 40, color: '#ffffff', w: 256, spacing: 1 });
     } else {
       const b = commonButton(t('menu_home_character_set'), () => onSet(c.id), { kind: 'purple', w: 300, h: 83, size: 44 });
       b.position.set(520 + 314, 112 + 46);
@@ -2024,7 +2078,8 @@ export class Shell {
           ic.position.set(48, LROW / 2);
           face.addChild(ic);
         }
-        labelAt(face, g.name, LW / 2 + 18, LROW / 2 - 4, { size: 30, color: i === sel ? '#ffffff' : '#51505a', w: LW - 160, font: 'DB' });
+        const tr = isWords(uiText(g.name)) ? 8 : 0;            // a translated name keeps clear of the count
+        labelAt(face, g.name, LW / 2 + 18 - tr, LROW / 2 - 4, { size: 30, color: i === sel ? '#ffffff' : '#51505a', w: LW - 160 - 2 * tr, font: 'DB' });
         labelAt(face, String(g.items.length), LW - 45, LROW / 2 - 4, { size: 26, color: i === sel ? '#f0e0ff' : '#8a8794', w: 60, font: 'B' });
         row.addChild(face);
         button(row, () => { if (i !== sel) { sel = this.galleryGroup = i; names.refresh(); showGrid(); } },
@@ -2118,8 +2173,8 @@ export class Shell {
     el.id = 'picview';
     el.innerHTML = '<img alt=""><div class="pv-ui"><div class="pv-title"></div><button class="pv-prev" title="←">◀</button>'
       + '<button class="pv-next" title="→">▶</button><div class="pv-bar"><button class="pv-awake"></button>'
-      + `<button class="pv-voice" title="V">${t('menu_option_sound_voice')}</button>`
-      + `<button class="pv-close">${t('gallery_bg_select_close')}</button></div><div class="pv-count"></div>`
+      + `<button class="pv-voice" title="V">${uiText(t('menu_option_sound_voice'))}</button>`
+      + `<button class="pv-close">${uiText(t('gallery_bg_select_close'))}</button></div><div class="pv-count"></div>`
       + '<div class="pv-voices"></div></div>';
     document.body.appendChild(el);
     const $ = q => el.querySelector(q);
@@ -2165,12 +2220,12 @@ export class Shell {
       if (!cv) return;
       const add = (label, onTap, extra = '') => {
         const b = document.createElement('button');
-        b.textContent = label;
+        b.textContent = uiText(label);
         if (extra) { const x = document.createElement('span'); x.textContent = extra; b.appendChild(x); }
         b.onclick = e => { e.stopPropagation(); onTap(b); };
         box.appendChild(b);
       };
-      const head = text => { const h = document.createElement('div'); h.className = 'pv-vh'; h.textContent = text; box.appendChild(h); };
+      const head = text => { const h = document.createElement('div'); h.className = 'pv-vh'; h.textContent = uiText(text); box.appendChild(h); };
       head(t('menu_option_sound_voice'));
       for (const x of cv.list) add(x.n, b => playVoice(b, x.v));
       head('バトル');
@@ -2197,20 +2252,20 @@ export class Shell {
       if (it.unreleased) {
         const badge = document.createElement('span');
         badge.className = 'pv-badge';
-        badge.textContent = '非公開';
+        badge.textContent = uiText('非公開');
         titleEl.appendChild(badge);
-        titleEl.appendChild(document.createTextNode(it.name));
+        titleEl.appendChild(document.createTextNode(uiText(it.name)));
       } else {
         const stars = '★'.repeat(it.rarity || 0);
-        const label = it.kind === 'memory' ? t('gallery_tab_support') : it.name;
+        const label = uiText(it.kind === 'memory' ? t('gallery_tab_support') : it.name);
         titleEl.textContent = stars ? `${label}　${stars}` : label;
       }
       $('.pv-count').textContent = `${k + 1} / ${items.length}`;
       $('.pv-awake').hidden = it.variants.length < 2;
-      $('.pv-awake').textContent = variant ? '通常' : '覚醒';
+      $('.pv-awake').textContent = uiText(variant ? '通常' : '覚醒');
       imgEl.classList.remove('in');
       imgEl.onload = () => imgEl.classList.add('in');
-      imgEl.src = it.kind === 'memory' ? `/gallery/memory/${it.id}.jpg` : `/gallery/card/${it.id}${v}.jpg`;
+      imgEl.src = imageUrl(it.kind === 'memory' ? `/gallery/memory/${it.id}.jpg` : `/gallery/card/${it.id}${v}.jpg`);
     };
     const step = dir => { k = (k + dir + items.length) % items.length; variant = 0; stopVoice(); click(); load(); };
     const flip = () => { if (items[k].variants.length > 1) { variant = 1 - variant; click(); load(); } };
@@ -2296,17 +2351,20 @@ export class Shell {
 
   // a message with buttons: [[label, fn, 'purple'|'white']]
   confirm(title, text, buttons, { autoMs = 0 } = {}) {
-    const lines = Math.max(1, Math.ceil(String(text).length / 18) + (String(text).match(/\n/g) || []).length);
+    const style = { size: 40, color: '#51505a', w: 760, font: 'DB', wrap: true };
+    const lines = hasWords(uiText(String(text))) ? lineCount(text, style)
+      : Math.max(1, Math.ceil(String(text).length / 18) + (String(text).match(/\n/g) || []).length);
     const textH = Math.min(420, 60 + lines * 54);
     const h = 190 + textH + buttons.length * 120 + 60;
     const d = this.dialog(title, { height: h });
-    labelAt(d.body, text, 0, textH / 2 + 10, { size: 40, color: '#51505a', w: 760, h: textH, font: 'DB', wrap: true });
-    buttons.forEach(([txt, fn, kind], i) => {
+    labelAt(d.body, text, 0, textH / 2 + 10, { ...style, h: textH });
+    evenly(buttons.map(([txt, fn, kind], i) => {
       const b = commonButton(txt, () => { this.closeDialog(d); fn?.(); }, { kind: kind || (i === 0 ? 'purple' : 'white'), w: 560 });
       b.position.set(0, textH + 70 + i * 120);
       d.body.addChild(b);
       if (i === 0) d.primary = () => { this.closeDialog(d); fn?.(); };
-    });
+      return b.label;
+    }));
     if (autoMs) setTimeout(() => { if (this.dialogs.includes(d)) d.primary?.(); }, autoMs);
     return d;
   }
@@ -2361,23 +2419,24 @@ export class Shell {
     section(t('menu_adv_text_speed_title'));
     body.addChild(this.slide3([t('menu_adv_text_speed_middle'), t('menu_adv_text_speed_high'), t('menu_adv_text_speed_all')],
       settings.textSpeed, v => { settings.textSpeed = v; this.player.textOption = v; saveSettings(); }, y));
-    y += 170;
+    y += 150;
     // play: auto and x5 at the start
     section('プレイ');
     body.addChild(this.check('オートモードで始める', settings.auto, v => { settings.auto = v; saveSettings(); }, y + 40));
-    body.addChild(this.check('×5 速度モードで始める', settings.speed, v => { settings.speed = v; saveSettings(); }, y + 120));
+    body.addChild(this.check('×5 速度モードで始める', settings.speed, v => { settings.speed = v; saveSettings(); }, y + 110));
     // full screen (a page state, not a setting: the check follows the browser, Esc or F11 included)
-    const full = this.check('全画面表示', !!document.fullscreenElement, () => this.toggleFullscreen(), y + 200);
-    body.addChild(full);
+    // (the app is always full screen)
+    const full = this.check('全画面表示', !!document.fullscreenElement, () => this.toggleFullscreen(), y + 180);
+    if (!window.RezelosApp) body.addChild(full);
     const syncFull = () => full.set(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', syncFull);
-    y += 260;
+    y += window.RezelosApp ? 160 : 230;
     // sound
     // (the client's sound labels are not in the text table: setting_dialog_sound_* are keys of the title screen's dialog)
     section('サウンド');
     for (const [key, name] of [['bgm', 'BGM'], ['se', 'SE'], ['voice', 'ボイス']]) {
       body.addChild(this.slider(name, settings[key], v => { settings[key] = v; this.applyAudioSettings(); saveSettings(); }, y + 50));
-      y += 110;
+      y += 96;
     }
     y += 10;
     // home music
@@ -2391,9 +2450,9 @@ export class Shell {
       }, { w: 660 });
     pick.y = y + 50;
     body.addChild(pick);
-    y += 120;
+    y += 105;
     // the player's birthday (the client's profile birthday): the home character greets with its home_birthday cue that day
-    labelAt(body, '誕生日', -330, y + 40, { size: 36, color: '#51505a', w: 180, align: 'left', font: 'DB' });
+    labelAt(body, '誕生日', -285, y + 40, { size: 36, color: '#51505a', w: 270, align: 'left', font: 'DB' });
     const [bm, bd] = settings.birthday ? settings.birthday.split('-').map(Number) : [0, 0];
     let month = bm, day = bd;
     const setBirthday = () => { settings.birthday = month && day ? `${pad2(month)}-${pad2(day)}` : ''; saveSettings(); };
@@ -2404,10 +2463,34 @@ export class Shell {
       n => { day = n; setBirthday(); }, { w: 250, rows: 7 });
     days.position.set(250, y + 40);
     body.addChild(months, days);
+    y += 98;
+    // the picture's size (quality.js), and the frame counter to judge it by, beside each other
+    labelAt(body, '画質', -285, y + 40, { size: 36, color: '#51505a', w: 270, align: 'left', font: 'DB' });
+    const quality = this.dropdown(d, Object.keys(QUALITY), qualityOf(), k => QUALITY[k], setQuality, { w: 300, rows: 4 });
+    quality.position.set(5, y + 40);
+    const fps = this.check('FPS', settings.fps, v => { settings.fps = v; saveSettings(); showFps(v); }, y + 40, 230);
+    fps.x = 220;
+    body.addChild(quality, fps);
 
     // ストーリー: the progression locks (progress.js) and the reset
     const story = pages[1];
     y = 10;
+    let languageChanged = false;
+    section('言語 / Language', story);
+    const language = this.dropdown(d, Object.keys(LANGUAGES), settings.language, k => LANGUAGES[k], async k => {
+      settings.language = k;
+      saveSettings();
+      await setLanguage(k);
+      relabel(this.app.stage);
+      if (this.screen === 'game') {                                // the line on screen, under the menu, and a waiting choice
+        this.player.drawText?.();
+        if (this.player.pendingChoice) this.player.drawChoice?.();
+      }
+      languageChanged = true;
+    }, { w: 660, rows: Object.keys(LANGUAGES).length });      // the list opens upwards: no taller than its items
+    language.y = y + 50;
+    story.addChild(language);
+    y += 120;
     section('開放条件', story);
     const P = this.prog;
     const lockCheck = (text, key, note) => {
@@ -2434,12 +2517,31 @@ export class Shell {
       }], ['キャンセル', null]]), { w: 560 });
     reset.position.set(0, y + 130);
     story.addChild(reset);
+    // the saves as a file (backup.js): the browser, a phone and the app keep theirs apart
+    y += 215;
+    section('セーブデータのバックアップ', story);
+    const keep = commonButton('ファイルに保存', () => saveBackup().then(ok => { if (ok) this.toast('バックアップを保存しました'); }), { w: 390 });
+    const bring = commonButton('ファイルから復元', async () => {
+      const v = await pickBackup();
+      if (!v) { this.toast('バックアップファイルではありません'); return; }
+      this.confirm('ファイルから復元', '今のセーブデータと設定は、ファイルの内容に置き換わります。', [
+        ['復元する', () => { if (!restoreBackup(v)) this.toast('復元できませんでした'); }], ['キャンセル', null]]);
+    }, { w: 390 });
+    keep.position.set(-205, y + 60);
+    bring.position.set(205, y + 60);
+    story.addChild(keep, bring);
+    if (saveFolder()) {
+      labelAt(story, `このパソコンにも自動で保存されます：${saveFolder()}`, 0, y + 165, { size: 28, color: '#8a8794', w: 780, h: 110, font: 'DB', wrap: true, valign: 'top' });
+    }
 
     const close = commonButton('閉じる', () => this.closeDialog(d), { w: 546 });
     close.position.set(0, 1460);
     d.body.addChild(close);
     select(tab);
-    d.onClose = () => document.removeEventListener('fullscreenchange', syncFull);
+    d.onClose = () => {
+      document.removeEventListener('fullscreenchange', syncFull);
+      if (languageChanged && this.screen === 'home') this.show('home');     // laid out for the language it was built in
+    };
   }
 
   // A dropdown in a dialog: the value in a field with ▼; a press opens the list over the dialog (above the field), where the
@@ -2556,16 +2658,19 @@ export class Shell {
   }
 
   // menu_option_check_cell: the check box and its title
-  check(text, value, onChange, y) {
+  // (w: a short one, its box at the left edge of x)
+  check(text, value, onChange, y, w = 0) {
     const v = new PIXI.Container();
     v.y = y;
-    const off = imgAt('ic_check_off', -273 - 60, 0, 59, 59), on = imgAt('ic_check_on', -273 - 60, 0, 59, 59);
+    const x = w ? 0 : -333;
+    const off = imgAt('ic_check_off', x, 0, 59, 59), on = imgAt('ic_check_on', x, 0, 59, 59);
     v.addChild(off, on);
-    labelAt(v, text, -273 - 60 + 383, 0, { size: 38, color: '#51505a', w: 669, align: 'left', font: 'DB' });
+    const tw = w ? w - 50 : 669;
+    labelAt(v, text, x + 48 + tw / 2, 0, { size: 38, color: '#51505a', w: tw, align: 'left', font: 'DB' });
     const set = b => { value = b; on.visible = b; off.visible = !b; };
     set(value);
     v.set = set;
-    button(v, () => { set(!value); onChange(value); }, { hit: new PIXI.Rectangle(-380, -40, 760, 80) });
+    button(v, () => { set(!value); onChange(value); }, { hit: new PIXI.Rectangle(w ? -40 : -380, -40, w || 760, 80) });
     return v;
   }
 
@@ -2591,13 +2696,14 @@ export class Shell {
     ];
     const leaves = new Set([3, 4, 5]);                       // these close the menu first
     const d = this.dialog(t('adv_menu_title'), { height: 190 + entries.length * 125 + 170 });
-    entries.forEach(([txt, fn], i) => {
+    evenly(entries.map(([txt, fn], i) => {
       const b = commonButton(txt, () => {
         if (leaves.has(i)) { this.closeDialog(d); fn(); } else fn();
       }, { kind: i >= 4 ? 'purple' : 'white', w: 614 });
       b.position.set(0, 60 + i * 125);
       d.body.addChild(b);
-    });
+      return b.label;
+    }));
     const close = commonButton('閉じる', () => this.closeDialog(d), { w: 400 });
     close.position.set(0, 60 + entries.length * 125 + 40);
     d.body.addChild(close);
@@ -2615,7 +2721,8 @@ export class Shell {
       this.layer.visible = vis;
       const c = document.createElement('canvas');
       c.width = 240; c.height = 320;
-      c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+      const h = Math.min(src.height, src.width * 4 / 3);                  // a taller screen: its middle
+      c.getContext('2d').drawImage(src, 0, (src.height - h) / 2, src.width, h, 0, 0, c.width, c.height);
       return c.toDataURL('image/jpeg', 0.72);
     } catch { return null; }
   }
@@ -2627,7 +2734,9 @@ export class Shell {
     const l = h.line || {};
     return {
       section: h.section.id, line: h.id, points: [...(h.points || this.player.points || [0, 0, 0, 0])],
-      speaker: l.msg_character || '', text: (l.msg_character ? `${l.msg_character}「${l.msg_text}」` : l.msg_text || '').replace(/\n/g, ''),
+      speaker: l.msg_character || '',
+      text: isTranslated(l) ? `${l.msg_character ? `${nameText(l.msg_character)}: ` : ''}${lineText(l)}`.replace(/\n/g, ' ')
+        : (l.msg_character ? `${l.msg_character}「${l.msg_text}」` : l.msg_text || '').replace(/\n/g, ''),
       time: Date.now(),
     };
   }
@@ -2722,12 +2831,12 @@ export class Shell {
       th.addChild(sp);
     }
     face.addChild(th);
-    labelAt(face, this.slotName(k), 260, 40, { size: 34, color: k === 'auto' ? '#c0508a' : '#51505a', w: 200, align: 'left' });
+    labelAt(face, this.slotName(k), 310, 40, { size: 34, color: k === 'auto' ? '#c0508a' : '#51505a', w: 300, align: 'left' });
     if (s) {
       const sec = this.story.find(x => x.id === s.section);
       labelAt(face, stamp(s.time), 600, 40, { size: 28, color: '#8a8794', w: 360, align: 'right', font: 'DB' });
-      labelAt(face, sec ? this.sectionLabel(sec) : `#${s.section}`, 470, 88, { size: 32, color: '#51505a', w: 620, align: 'left', font: 'B', min: 20, ellipsis: true });
-      labelAt(face, clean(s.text).slice(0, 34) || '—', 470, 134, { size: 26, color: '#6c6878', w: 620, align: 'left', font: 'DB' });
+      labelAt(face, sec ? this.sectionLabel(sec) : `#${s.section}`, 470, 88, { size: 32, color: '#51505a', w: 620, align: 'left', font: 'B', min: sec && isWords(uiText(this.sectionLabel(sec))) ? 27 : 20, ellipsis: true });
+      labelAt(face, clean(s.text).slice(0, isWords(s.text) ? room(34) : 34) || '—', 470, 134, { size: 26, min: isWords(s.text) ? 24 : null, color: '#6c6878', w: 620, align: 'left', font: 'DB', ellipsis: isWords(s.text) });
     } else {
       labelAt(face, 'NO DATA', 470, 100, { size: 36, color: '#b0acbb', w: 620, align: 'left' });
       if (mode === 'load') face.alpha = 0.6;
@@ -2807,7 +2916,8 @@ export function sceneEdges(lines) {
     const a = x._src?.scene;
     if (a == null) continue;
     const choice = x.branch_list.length > 1;
-    for (const br of x.branch_list) {
+    for (const branch of x.branch_list) {
+      const br = { ...branch, ...branchText(branch) };
       const tr = br.transition_list?.[0];
       if (!tr || tr.next_scenario_label === 'FINISH') continue;
       const b = by.get(tr.next_scenario_id)?._src?.scene;
@@ -2815,7 +2925,7 @@ export function sceneEdges(lines) {
       const m = edges.get(a) || new Map();
       edges.set(a, m);
       const text = choice ? (br.msg_quote_subject || br.msg_quote || '').split('\n')[0].replace(/[　\s]+$/, '') : '';
-      if (!m.has(b) || (text && !m.get(b))) m.set(b, text ? (text.length > 13 ? `${text.slice(0, 12)}…` : text) : null);
+      if (!m.has(b) || (text && !m.get(b))) m.set(b, text ? (text.length > room(13) ? `${text.slice(0, room(12))}…` : text) : null);
     }
   }
   return edges;

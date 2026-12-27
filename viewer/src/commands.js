@@ -14,6 +14,7 @@
 import * as PIXI from 'pixi.js';
 import { everyTick, sleep, skipping } from './clock.js';
 import { W, H, REC } from './stage.js';
+import { PANEL_H } from './screen.js';
 
 export function parseCommand(cell) {
   if (!cell) return [];
@@ -131,7 +132,7 @@ export class CommandRunner {
     sp.width = sp.height = CUTIN_PX;
     const holder = new PIXI.Container();
     holder.addChild(sp);
-    holder.position.set(W / 2 - CUTIN_UNIT * 4, H / 2);
+    holder.position.set(W / 2 - CUTIN_UNIT * 4, PANEL_H / 2);
     this.player.stage.effectLayer.addChild(holder);
     this.cutin = holder;
     const keys = anim.clips.ADV_cutin_in.x, t0 = performance.now(), scale = this.player.timeScale;

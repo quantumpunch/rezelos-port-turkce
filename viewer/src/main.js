@@ -1,11 +1,15 @@
 import * as PIXI from 'pixi.js';
 import { loadUI } from './unityui.js';
 import { Stage, W, H } from './stage.js';
+import { TALL } from './screen.js';
+import { setupQuality, startResolution, judgeFrames } from './quality.js';
 import { Player } from './player.js';
 import { Backlog } from './backlog.js';
 import { Shell } from './shell/shell.js';
 import { settings } from './shell/ui.js';
+import { setLanguage, translateSection, lineText, nameText, branchText } from './lang.js';
 import { getCharacter } from './shell/characters.js';
+import { isTouch, setupTouch, holdWhenHidden } from './mobile.js';
 
 window.PIXI = PIXI;   // pixi-live2d-display expects it
 
@@ -61,8 +65,17 @@ const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const clean = t => String(t || '').replace(/\[♪\]/g, '').trim();
 
 async function main() {
-  const app = new PIXI.Application({ width: W, height: H, backgroundColor: 0x000000, preserveDrawingBuffer: true,
-                                     antialias: true, autoDensity: false });
+  if (isTouch && !dev) holdWhenHidden();
+  if (TALL) {                              // the picture's shape, for style.css
+    document.body.classList.add('tall');
+    document.body.style.setProperty('--shape', W / H);
+  }
+  const res = dev ? 1 : startResolution();
+  PIXI.settings.FILTER_RESOLUTION = res;
+  // A phone draws without smoothed shape edges: the pictures and characters are textures, which it does nothing for, and it
+  // costs a fifth of the frames. Only the developer view reads the canvas back later than it was drawn.
+  const app = new PIXI.Application({ width: W, height: H, backgroundColor: 0x000000, preserveDrawingBuffer: dev,
+                                     antialias: !isTouch, autoDensity: false, resolution: res, powerPreference: 'high-performance' });
   $('#stage').appendChild(app.view);
   // The GPU dropping the page's WebGL context (a reset under heavy load) stops all drawing until it is restored, and the
   // Live2D models keep no copy of their textures to upload again: logged, so a freeze can be told apart from one
@@ -74,7 +87,9 @@ async function main() {
   // A covered pane isn't "hidden" but gets about one frame a second, so the pump steps in
   // whenever the ticker has fallen behind, hidden or not.
   // That loop runs without pause and keeps a core busy, so play mode uses a light timer instead: about 30 frames a second
-  // whenever the animation frames stop (a covered window, an embedded pane), nothing while they run.
+  // whenever the animation frames stop (a covered window, an embedded pane), nothing while they run. "Stop" is a gap no slow
+  // computer has: it used to step in after 40 ms, so a device below 25 frames a second drew every frame several times over
+  // and fell to a tenth of that (2026-12-27). A phone has no covered windows and does without.
   if (dev) {
     const pump = new MessageChannel();
     pump.port1.onmessage = () => {
@@ -83,10 +98,15 @@ async function main() {
       pump.port2.postMessage(0);
     };
     pump.port2.postMessage(0);
-  } else {
+  } else if (!isTouch) {
+    let frameAt = performance.now();
+    const seen = () => { frameAt = performance.now(); requestAnimationFrame(seen); };
+    seen();
     setInterval(() => {
       const now = performance.now();
-      if (now - PIXI.Ticker.shared.lastTime >= 40) { PIXI.Ticker.shared.update(now); app.render(); }
+      if (now - frameAt < 400) return;
+      PIXI.Ticker.shared.update(now);
+      app.render();
     }, 33);
   }
   // Start-up, all at once: the fonts and sprites, the section index, the stage's tables, and in play mode the home
@@ -95,7 +115,10 @@ async function main() {
   const uiReady = loadUI();
   const json = u => fetch(u).then(r => r.json());
   const indexReady = json('/data/index.json');
+  // ?lang= overrides the setting; the developer view compares with the recordings, so it stays Japanese unless asked
+  const langReady = setLanguage(params.get('lang') || (dev ? 'ja' : settings.language));
   const stage = new Stage(app);
+  if (!dev) setupQuality(app, stage);
   if (!dev) { const c = getCharacter(settings.homeChara); for (const id of c?.pair || [c?.id]) stage.model(id); }
   const ui = new PIXI.Container();
   app.stage.addChild(stage.root, ui);
@@ -133,6 +156,8 @@ async function main() {
       cache.set(section.file, (async () => {
         const lines = await (await fetch(`/data/scenario/${section.file}`)).json();
         const videos = section.videos ? await (await fetch(`/data/scenario/${section.file.replace('.json', '.videos.json')}`)).json() : [];
+        await langReady;
+        await translateSection(section.file, lines);
         return { lines, videos };
       })());
     }
@@ -258,7 +283,7 @@ async function main() {
     input.oninput = () => {
       const x = byId.get(+input.value);
       go.disabled = !x;
-      preview.textContent = x ? (`${x.msg_character ? x.msg_character + '：' : ''}${x.msg_text.replace(/\n/g, ' ')}`.slice(0, 80) || '(no text)') : '';
+      preview.textContent = x ? (`${x.msg_character ? nameText(x.msg_character) + '：' : ''}${lineText(x).replace(/\n/g, ' ')}`.slice(0, 80) || '(no text)') : '';
     };
     const goLine = () => { if (byId.has(+input.value)) play(s, +input.value); };
     go.onclick = goLine;
@@ -358,12 +383,12 @@ async function main() {
       if (!x.video && x.msg_text) {
         const voice = (x.voice || '').split('\n').map(s => s.trim()).find(v => v.includes('advs_'));
         out.push(x.msg_character
-          ? { name: x.msg_character === '???' ? '？？？' : x.msg_character, text: x.msg_text, voice: voice ? `/voice/${voice}.ogg` : null }
-          : { system: true, text: x.msg_text });
+          ? { name: nameText(x.msg_character), text: lineText(x), voice: voice ? `/voice/${voice}.ogg` : null }
+          : { system: true, text: lineText(x) });
       }
       // the option taken: Subaru's reply (route choices without one: the option's label), in the branch colours
-      const b = h.choice?.branch;
-      if (b) out.push({ choice: true, name: 'スバル', text: (b.msg_quote_subject ? b.msg_quote : '') || b.msg_quote_subject || b.msg_quote || '' });
+      const b = h.choice?.branch && branchText(h.choice.branch);
+      if (b) out.push({ choice: true, name: nameText('スバル'), text: (b.msg_quote_subject ? b.msg_quote : '') || b.msg_quote_subject || b.msg_quote || '' });
     }
     return out;
   }
@@ -422,7 +447,7 @@ async function main() {
     if (deadIfEnd) { cands = []; follows = []; pick = null; }
     if (scene != null && scene < lastScene && !endScene && !follows.length) {
       const back = lastChoice?.section?.id === section.id ? lastChoice : null;
-      notice({ kicker: `${label(s)} · line ${last.scenario_id}`, title: 'The rebuilt script breaks off here',
+      notice({ kicker: shell ? label(s) : `${label(s)} · line ${last.scenario_id}`, title: 'The rebuilt script breaks off here',
                text: 'No recording carried this path any further.',
                jpTitle: 'ここから先は未収録です', jpText: 'この分岐の先を記録した映像がないため、ストーリーはここで途切れます。' },
         [...(back ? [[L('Back to the last choice', '最後の選択肢に戻る'), () => {
@@ -650,6 +675,7 @@ async function main() {
       play: (s, startId, endId, opts = {}) => play(s, startId, endId, opts),
       sectionBg, sectionFile: fetchSection,
     });
+    stage.root.visible = false;                        // until a story starts (Shell.startStory)
     await uiReady;
     await shell.init();
     shell.history = lineHistory;
@@ -667,7 +693,7 @@ async function main() {
     // choice options that need a key (shell/progress.js): the player shows them locked and does not let them be picked
     player.choiceLock = line => shell.prog.choiceLocks(current, line, player.points);
     await shell.show('home');
-    shell.warm();
+    shell.warm().catch(() => {}).then(judgeFrames);
   }
 
   // ---- Ctrl in the story (play mode): a press skips to the next line, holding it skips line after line ----
@@ -678,6 +704,7 @@ async function main() {
   if (!dev) {
     window.addEventListener('keyup', e => { if (e.key === 'Control') ctrlUp(); });
     window.addEventListener('blur', ctrlUp);
+    if (isTouch) setupTouch({ app, player, shell, inStory: storyHasKeys });
   }
 
   const ROW_STEP = 234, PAGE_STEP = 234 * 6;            // the backlog's row (ReuseScroll size) and a page of rows
@@ -687,7 +714,7 @@ async function main() {
   if (!dev) {
     window.addEventListener('contextmenu', e => {
       e.preventDefault();
-      if (shell?.active && !backlog.isOpen) shell.back({ toggle: true });
+      if (shell?.active && !backlog.isOpen && !isTouch) shell.back({ toggle: true });     // (a phone's long press sends it too)
     });
   }
 

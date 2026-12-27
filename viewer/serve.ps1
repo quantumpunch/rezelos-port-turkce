@@ -4,7 +4,11 @@
 # HTTP Range (206 Partial Content) support for OGG audio and WebM movie seeking.
 param(
   [int]$Port = 5180,
-  [switch]$NoOpen
+  [switch]$NoOpen,
+  # for a phone on the same home network: listens on this computer's address there instead of 127.0.0.1 (telefon.bat)
+  [switch]$Lan,
+  # where the saves' file goes; Documents\Rezelos when not given
+  [string]$Saves
 )
 
 $ErrorActionPreference = 'Stop'
@@ -61,13 +65,21 @@ public sealed class RezelosServer : IDisposable {
 
   public int Port { get; private set; }
 
-  public RezelosServer(string dist, string pub, int startPort) {
+  // the player's saves as a file (src/saves.js); null: not kept here (telefon.bat, where others on the network could write)
+  private readonly string _saves;
+  private readonly object _saving = new object();
+  private const int MaxSave = 16 * 1024 * 1024, KeptDays = 14;
+  private readonly bool _cache;      // over Wi-Fi: let the browser keep the pictures, models and sounds for a day
+
+  public RezelosServer(string dist, string pub, int startPort, IPAddress address, bool cache, string saves) {
+    _cache = cache;
+    _saves = string.IsNullOrEmpty(saves) ? null : Path.GetFullPath(saves);
     _dist = Path.GetFullPath(dist);
     _pub  = Path.GetFullPath(pub);
     Exception last = null;
     for (int p = startPort; p < startPort + 20; p++) {
       try {
-        var l = new TcpListener(IPAddress.Loopback, p);
+        var l = new TcpListener(address, p);
         l.Start(128);
         _listener = l;
         Port = p;
@@ -78,6 +90,9 @@ public sealed class RezelosServer : IDisposable {
   }
 
   public void StartBackground() {
+    int workers, io;
+    ThreadPool.GetMinThreads(out workers, out io);
+    ThreadPool.SetMinThreads(Math.Max(workers, 48), io);      // a browser's idle connections hold a thread each
     var t = new Thread(AcceptLoop) { IsBackground = true };
     t.Start();
   }
@@ -114,16 +129,22 @@ public sealed class RezelosServer : IDisposable {
       client.SendTimeout = 30000;
       try {
         using (var ns = client.GetStream())
-        using (var reader = new StreamReader(ns, Encoding.ASCII, false, 4096, true)) {
-          string reqLine = reader.ReadLine();
+        using (var reader = new BufferedStream(ns, 4096)) {
+          string reqLine = ReadLine(reader);
           if (string.IsNullOrEmpty(reqLine)) return;
           var parts = reqLine.Split(' ');
           if (parts.Length < 2) return;
           string method = parts[0], urlPath = parts[1];
           string rangeHeader = null, line;
-          while (!string.IsNullOrEmpty(line = reader.ReadLine())) {
-            if (line.StartsWith("Range:", StringComparison.OrdinalIgnoreCase))
-              rangeHeader = line.Substring(6).Trim();
+          var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+          while (!string.IsNullOrEmpty(line = ReadLine(reader))) {
+            int colon = line.IndexOf(':');
+            if (colon > 0) headers[line.Substring(0, colon)] = line.Substring(colon + 1).Trim();
+          }
+          headers.TryGetValue("Range", out rangeHeader);
+          if (_saves != null && urlPath.Split('?')[0] == "/kayit") {
+            Saves(ns, reader, method, headers);
+            return;
           }
           if (method != "GET" && method != "HEAD") {
             WriteStatus(ns, "405 Method Not Allowed", 0, "text/plain", null);
@@ -161,7 +182,7 @@ public sealed class RezelosServer : IDisposable {
           }
           long len = total == 0 ? 0 : (end - start + 1);
           string extra = partial ? ("Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n") : null;
-          WriteStatus(ns, partial ? "206 Partial Content" : "200 OK", len, ctype, extra);
+          WriteStatus(ns, partial ? "206 Partial Content" : "200 OK", len, ctype, extra, Keeps(file));
           if (method == "HEAD" || len == 0) return;
           using (var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536)) {
             if (start > 0) fs.Seek(start, SeekOrigin.Begin);
@@ -179,13 +200,114 @@ public sealed class RezelosServer : IDisposable {
     }
   }
 
-  private static void WriteStatus(NetworkStream ns, string status, long len, string ctype, string extra) {
+  private static string ReadLine(Stream s) {
+    var sb = new StringBuilder();
+    for (int c; (c = s.ReadByte()) >= 0; ) {
+      if (c == '\n') return sb.ToString();
+      if (c != '\r') sb.Append((char)c);
+      if (sb.Length > 16384) return null;
+    }
+    return null;
+  }
+
+  // GET: {"folder": ..., "data": the file or null}. POST: the file's new content. Only the game's own page gets here: the
+  // header cannot be sent by another site's page without this server's leave (it gives none), and the address asked for must
+  // be this computer's own name for itself (a foreign name made to point here is not).
+  private void Saves(NetworkStream ns, Stream body, string method, Dictionary<string, string> headers) {
+    string host, origin, mark, length;
+    headers.TryGetValue("Host", out host);
+    headers.TryGetValue("Origin", out origin);
+    bool own = host == "127.0.0.1:" + Port || host == "localhost:" + Port;
+    if (!own || !headers.TryGetValue("X-Rezelos", out mark) || (origin != null && origin != "http://" + host)) {
+      WriteStatus(ns, "403 Forbidden", 0, "text/plain", null);
+      return;
+    }
+    string file = Path.Combine(_saves, "kayitlar.json");
+    byte[] answer;
+    if (method == "GET") {
+      if (!CanWrite()) {
+        WriteStatus(ns, "404 Not Found", 0, "text/plain", null);
+        return;
+      }
+      lock (_saving) {
+        string data = File.Exists(file) ? File.ReadAllText(file, Encoding.UTF8).Trim() : "";
+        if (!data.StartsWith("{") || !data.EndsWith("}")) data = "null";
+        string folder = _saves.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        answer = Encoding.UTF8.GetBytes("{\"folder\":\"" + folder + "\",\"data\":" + data + "}");
+      }
+    } else if (method == "POST") {
+      int n;
+      if (!headers.TryGetValue("Content-Length", out length) || !int.TryParse(length, out n) || n < 2 || n > MaxSave) {
+        WriteStatus(ns, "413 Payload Too Large", 0, "text/plain", null);
+        return;
+      }
+      var buf = new byte[n];
+      for (int got = 0; got < n; ) {
+        int k = body.Read(buf, got, n - got);
+        if (k <= 0) return;                                    // the page closed halfway: the file stays as it was
+        got += k;
+      }
+      if (buf[0] != '{' || buf[n - 1] != '}' || Encoding.UTF8.GetString(buf, 0, Math.Min(n, 200)).IndexOf("rezelos-kayit") < 0) {
+        WriteStatus(ns, "400 Bad Request", 0, "text/plain", null);
+        return;
+      }
+      try {
+        lock (_saving) Store(file, buf);
+      } catch (Exception) {
+        WriteStatus(ns, "500 Internal Server Error", 0, "text/plain", null);
+        return;
+      }
+      answer = Encoding.UTF8.GetBytes("{\"ok\":true}");
+    } else {
+      WriteStatus(ns, "405 Method Not Allowed", 0, "text/plain", null);
+      return;
+    }
+    WriteStatus(ns, "200 OK", answer.Length, "application/json; charset=utf-8", "X-Rezelos: 1\r\n");
+    ns.Write(answer, 0, answer.Length);
+  }
+
+  // Windows can refuse a program the Documents folder (controlled folder access), a disk can be full: then the page keeps the
+  // saves to itself and does not say they are here
+  private bool CanWrite() {
+    try {
+      Directory.CreateDirectory(_saves);
+      string probe = Path.Combine(_saves, ".deneme");
+      File.WriteAllText(probe, "1");
+      File.Delete(probe);
+      return true;
+    } catch (Exception) { return false; }
+  }
+
+  // written beside it and put in its place, so that it is never half a file; the last one of each earlier day is kept in yedek
+  private void Store(string file, byte[] content) {
+    Directory.CreateDirectory(_saves);
+    string tmp = file + ".tmp";
+    File.WriteAllBytes(tmp, content);
+    if (!File.Exists(file)) { File.Move(tmp, file); return; }
+    var day = File.GetLastWriteTime(file).Date;
+    if (day < DateTime.Now.Date) {
+      string old = Path.Combine(_saves, "yedek");
+      Directory.CreateDirectory(old);
+      File.Copy(file, Path.Combine(old, "kayitlar-" + day.ToString("yyyy-MM-dd") + ".json"), true);
+      var kept = Directory.GetFiles(old, "kayitlar-????-??-??.json");
+      Array.Sort(kept, StringComparer.Ordinal);
+      for (int i = 0; i < kept.Length - KeptDays; i++) File.Delete(kept[i]);
+    }
+    File.Replace(tmp, file, null);
+  }
+
+  private bool Keeps(string file) {
+    return _cache && file.StartsWith(_pub + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+      && !file.StartsWith(Path.Combine(_pub, "data") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+  }
+
+  private static void WriteStatus(NetworkStream ns, string status, long len, string ctype, string extra, bool keep = false) {
     var sb = new StringBuilder();
     sb.Append("HTTP/1.1 ").Append(status).Append("\r\n");
     sb.Append("Content-Type: ").Append(ctype).Append("\r\n");
     sb.Append("Content-Length: ").Append(len).Append("\r\n");
     sb.Append("Accept-Ranges: bytes\r\n");
-    sb.Append("Cache-Control: no-cache\r\n");
+    sb.Append(keep ? "Cache-Control: private, max-age=86400\r\n" : "Cache-Control: no-cache\r\n");
     if (extra != null) sb.Append(extra);
     sb.Append("Connection: close\r\n\r\n");
     var bytes = Encoding.ASCII.GetBytes(sb.ToString());
@@ -203,13 +325,48 @@ if (-not ('RezelosServer' -as [type])) {
   Add-Type -TypeDefinition $code -Language CSharp
 }
 
-$server = New-Object RezelosServer($dist, $pub, $Port)
+$address = '127.0.0.1'
+if ($Lan) {
+  # the address on the network that leads out (Wi-Fi or cable), a private one only: never one the internet can reach
+  $address = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { $_.IPv4Address.IPAddress } |
+    Where-Object { $_ -match '^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)' } | Select-Object -First 1
+  if (-not $address) {
+    Write-Host 'Ev agi bulunamadi. Bilgisayari Wi-Fi ya da kabloyla modeme baglayip yeniden deneyin.' -ForegroundColor Red
+    exit 1
+  }
+}
+# the saves' file: in Documents, where a new version of the game finds it too (not for telefon.bat: the phone keeps its own)
+if ($Lan) {
+  $Saves = ''
+} elseif (-not $Saves) {
+  $documents = [Environment]::GetFolderPath('MyDocuments')
+  if ($documents) { $Saves = Join-Path $documents 'Rezelos' }
+}
+$server = New-Object RezelosServer($dist, $pub, $Port, [System.Net.IPAddress]::Parse($address), [bool]$Lan, $Saves)
 $server.StartBackground()
-$url = "http://127.0.0.1:$($server.Port)/"
+$url = "http://${address}:$($server.Port)/"
+
+if ($Lan) {
+  Write-Host ''
+  Write-Host '  TELEFON MODU' -ForegroundColor Cyan
+  Write-Host ''
+  Write-Host '  1. Telefonu bu bilgisayarla ayni Wi-Fi agina baglayin.'
+  Write-Host '  2. Telefonda Chrome ile su adresi acin:'
+  Write-Host ''
+  Write-Host "       $url" -ForegroundColor Yellow
+  Write-Host ''
+  Write-Host "     Akicilik olcumu icin:  ${url}?fps=1"
+  Write-Host ''
+  Write-Host '  Oynarken bu pencereyi kapatmayin; kapatinca telefon modu da kapanir.'
+  Write-Host '  Yalnizca guvendiginiz bir agda (ev) acin: agdaki herkes oyunu gorebilir.'
+  Write-Host ''
+  $NoOpen = $true
+} else {
 
 Write-Host "Re:Zero Lost in Memories running at $url" -ForegroundColor Cyan
 Write-Host "Keep this window open while playing. Press Ctrl+C or close this window to stop."
 Write-Host ""
+}
 
 if (-not $NoOpen) {
   $chrome = @(

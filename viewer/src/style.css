@@ -113,6 +113,15 @@ body.play #stage-wrap { position: fixed; inset: 0; display: flex; align-items: c
 body.play #stage { width: min(100vw, 75vh); max-height: 100vh; aspect-ratio: 3 / 4; }
 body.play #stage canvas { cursor: default; touch-action: none; user-select: none; -webkit-user-select: none; }
 
+/* a phone (mobile.js): the frame as large as what the browser's bars leave, no pull to refresh, no text selection */
+body.play.touch { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body.play.touch #stage { width: min(100vw, 75dvh); max-height: 100dvh; }
+body.play.tall #stage { width: min(100vw, calc(100vh * var(--shape))); max-height: 100vh; aspect-ratio: var(--shape); }
+@supports (height: 1dvh) { body.play.tall #stage { width: min(100vw, calc(100dvh * var(--shape))); max-height: 100dvh; } }
+#fps { position: fixed; left: 8px; top: max(8px, env(safe-area-inset-top)); z-index: 60; padding: 2px 8px; border-radius: 6px;
+  font: 13px monospace; color: #9f9; background: #000a; pointer-events: none; }
+
 /* the gallery's picture viewer (shell.js openPicture): the whole window; a click hides the UI around the picture */
 #picview { position: fixed; inset: 0; z-index: 50; background: #050408; display: flex; align-items: center; justify-content: center;
   opacity: 0; transition: opacity .18s ease; user-select: none; cursor: pointer; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }

@@ -4,7 +4,9 @@ import * as PIXI from 'pixi.js';
 import { after, sleep, everyTick, skipping, setSkipping } from './clock.js';
 import { instantiate, TMPText, animate, loadClip } from './unityui.js';
 import { W, H, REC, family } from './stage.js';
+import { FH, K, SAFE_TOP, PANEL_Y } from './screen.js';
 import { CommandRunner, hasCommand, parseCommand, profileOf } from './commands.js';
+import { lineText, nameText, branchText, movieText, uiText, pace } from './lang.js';
 
 // a dialogue choice, measured from the line going out (02 10:02.0): press 1.8 s before,
 // select (handle past the collider) 1.5 s, decide 1.2 s; the screen then stays blurred
@@ -80,10 +82,10 @@ export class Player extends EventTarget {
     this.speakers = await (await fetch('/data/speakers.json')).json();
     // SafeFrame (SetCanvasBounds) keeps the GUI in a 1080x1920 design frame,
     // fitted inside the screen: on a 3:4 screen it is scaled 0.75 and centred.
-    this.gui = await instantiate('adv_in_game_ui', 1080, 1920, 'Canvas(GUI)', true);
-    const k = Math.min(W / 1080, H / 1920);
-    this.gui.view.scale.set(k);
-    this.gui.view.position.set((W - 1080 * k) / 2, (H - 1920 * k) / 2);
+    this.gui = await instantiate('adv_in_game_ui', 1080, FH, 'Canvas(GUI)', true);
+    // On a phone (screen.js) it is as wide as the screen and as tall, its parts keeping their anchors.
+    this.gui.view.scale.set(K);
+    this.gui.view.position.set((W - 1080 * K) / 2, SAFE_TOP + (H - SAFE_TOP - FH * K) / 2);
     this.uiLayer.addChild(this.gui.view);
     const hideAll = n => { if (/^root_tutorial|^ADV_|particle/.test(n.name)) n.show(false); n.kids.forEach(hideAll); };
     hideAll(this.gui);
@@ -135,6 +137,8 @@ export class Player extends EventTarget {
       if (icon?.image) icon.image.texture = PIXI.Texture.from(`/ui/ic_memory_point_${icons[i]}.png`);
       n.find('txt_title')?.text?.set(titles[i]);
     });
+    // translated, the four names at one size, the longest's on the light part of the plate (the box is two kanji wide)
+    for (const n of this.pointNodes) n.find('txt_title')?.text?.setWordsBox({ x: -8, w: 96, c: { m_fontSizeMax: 21, m_fontSizeMin: 18 } });
     this.setPoints([0, 0, 0, 0]);
   }
 
@@ -164,7 +168,7 @@ export class Player extends EventTarget {
     if (this.backlog?.isOpen) return;                // the backlog takes its own input (backlog.js)
     if (this.blockInput?.()) return;                 // play mode: a shell screen or dialog is up (shell/shell.js)
     if (e.data.button === 2) return;                 // the right button is not a tap (it closes the backlog)
-    if (p.y > 1920 - 260) {
+    if (p.y > FH - 260) {
       const hit = n => n && Math.abs(p.x - (n.view.x + this.menu.view.x)) < 85;
       if (hit(this.btnLog) && this.openLog) return this.openLog();
       if (this.openMenu && this.btnMenu?.view.visible && hit(this.btnMenu)) return this.openMenu();
@@ -255,6 +259,8 @@ export class Player extends EventTarget {
     this.stop();
     if (opts.resume) setSkipping(true);
     const token = this.token;
+    if (!opts.resume || this.section?.id !== section.id) await this.stage.resetOptions();
+    if (token !== this.token) return;
     this.section = section;
     this.byId = new Map(lines.map(x => [x.scenario_id, x]));
     this.videos = new Map((videos || []).map(v => [v.name, v]));
@@ -311,6 +317,23 @@ export class Player extends EventTarget {
       if (this.until?.(line)) break;                    // (route coverage: it was played on another path)
     }
     if (token === this.token) this.dispatchEvent(new CustomEvent('finished', { detail: { section, last } }));
+  }
+
+  // the outfit a character family last wore before this line, on the way the script leads to it (null: not seen yet)
+  wornAt(line, who) {
+    if (this.before?.of !== this.byId) {
+      const from = new Map();
+      for (const x of this.byId.values()) for (const b of x.branch_list) {
+        const t = b.transition_list?.[0];
+        if (t && t.next_scenario_label !== 'FINISH' && !from.has(t.next_scenario_id)) from.set(t.next_scenario_id, x);
+      }
+      this.before = { of: this.byId, from };
+    }
+    for (let x = this.before.from.get(line.scenario_id), n = 0; x && n < 60; x = this.before.from.get(x.scenario_id), n++) {
+      const id = x.character.split('\n').map(c => c.split(':')[0].trim().toLowerCase()).find(c => c && family(c) === who);
+      if (id) return id;
+    }
+    return null;
   }
 
   async show(line, token) {
@@ -408,7 +431,9 @@ export class Player extends EventTarget {
         () => ids.forEach((id, i) => { if (motions[i]?.trim()) st.playMotion(motions[i], i); }));
     } else {
       // the card shows the speaking character; narration and unknown speakers keep the current one
-      const to = speaker || (!st.current && chars.length && line.msg_character && line.msg_character !== '???' ? chars[0] : null);
+      // the speaker's usual model, or the outfit the scene last had them in
+      const worn = speaker && this.wornAt(line, family(speaker));
+      const to = worn || speaker || (!st.current && chars.length && line.msg_character && line.msg_character !== '???' ? chars[0] : null);
       await withMotions(f => (to ? st.swapCharacter(to, f) : Promise.resolve(false)), () => {
         const shown = st.current?.id;
         const motion = motions.find(m => shown && m.toLowerCase().includes(`_${shown}_`));
@@ -434,9 +459,13 @@ export class Player extends EventTarget {
     const kind = panel === this.panels.system ? 'adv_tell_system' : 'adv_tell_chara';
     animate(panel.find('anim_root'), `${kind}_entry`);           // fade in, sliding down 20px
     const name = panel.find('txt_name');
-    if (name) name.text.set(line.msg_character === '???' ? '？？？' : line.msg_character);
     const body = panel.find('txt_tell');
-    body.text.set(line.msg_text);
+    this.drawText = () => {                          // again when the language changes under a shown line (main.js)
+      if (name) name.text.set(nameText(line.msg_character));
+      body.text.set(lineText(line));
+    };
+    this.drawText();
+    const count = pace(line, body.text.length);       // the characters the line's timing counts
     const arrow = panel.find('root_page_arrow');
     this.stopArrowBounce();
     arrow?.show(false);
@@ -462,20 +491,20 @@ export class Player extends EventTarget {
     if (!rebuilt) {
       // talk_chara: a 1 in entry i makes card i mouth the line (ADVUtil.PlayLipMotion)
       const talk = (line.talk_chara || '').split('\n');
-      if (!voiced) st.cast.forEach((c, i) => { if (talk[i]?.trim() === '1') st.talkText(body.text.length, c.id, i); });
+      if (!voiced) st.cast.forEach((c, i) => { if (talk[i]?.trim() === '1') st.talkText(count, c.id, i); });
     } else if (!voiced && st.cast.length > 1 && line.msg_character) {
       // Multi-card rebuilt lines: all cast slots matching the speaker's family (or all identical-model copies) mouth
       const allSame = st.cast.every(c => c.id === st.cast[0].id);
       st.cast.forEach((c, i) => {
-        if ((speaker && family(speaker) === family(c.id)) || allSame) st.talkText(body.text.length, c.id, i);
+        if ((speaker && family(speaker) === family(c.id)) || allSame) st.talkText(count, c.id, i);
       });
-    } else if (!voiced && speaker && st.current && family(speaker) === family(st.current.id)) st.talkText(body.text.length);
+    } else if (!voiced && speaker && st.current && family(speaker) === family(st.current.id)) st.talkText(count);
 
     // typewriter: TextSpeed*10 chars/s (full voice: middle*7), scaled by the speed mode
     const T = this.B.text;
-    const cps = fullVoice ? T.text_speed_middle * 7
-      : this.textOption === 1 ? T.text_speed_high * 10 : T.text_speed_middle * 10;
     const len = body.text.length;
+    const cps = (fullVoice ? T.text_speed_middle * 7
+      : this.textOption === 1 ? T.text_speed_high * 10 : T.text_speed_middle * 10) * (count ? len / count : 1);
     const lineStart = performance.now();
     this.lineUp = true;                              // Ctrl now skips past this line (skipNow)
     // the moment the recordings date a line by (its bubble appears and typing starts)
@@ -524,7 +553,7 @@ export class Player extends EventTarget {
       } else {
         // the auto wait (base + margin from the line's start), and at least the margin after command[2] has ended: a command
         // that holds the slot without advancing delays it (cal_flow F12: setjunction's 0.27 s telop entry, typing + 1.72 s)
-        const base = len * 0.1 / (this.textOption === 0 ? T.text_speed_middle : 1);
+        const base = count * 0.1 / (this.textOption === 0 ? T.text_speed_middle : 1);
         const margin = this.B.auto.wait_talking_margin;
         const total = (base > 0 ? base + margin : 2 * margin) * 1000;
         waitMs = Math.max(total / this.timeScale - (performance.now() - lineStart), margin * 1000 / this.timeScale);
@@ -603,8 +632,9 @@ export class Player extends EventTarget {
     const c = line._src?.choice || { taken: 0, shown: null };
     // route choices (分岐発生) are labelled by msg_quote_subject like replies; builds before
     // 2026-11-04 put the label in msg_quote
-    const options = line.branch_list.map(b => b.msg_quote_subject || b.msg_quote);
-    const replies = line.branch_list.map(b => (b.msg_quote_subject ? b.msg_quote : ''));
+    const shown = line.branch_list.map(branchText);
+    const optionOf = b => b.msg_quote_subject || b.msg_quote, replyOf = b => (b.msg_quote_subject ? b.msg_quote : '');
+    const options = shown.map(optionOf), replies = shown.map(replyOf);
     // play mode: options that need a key (shell/progress.js): [null | { name, how }] per option. A locked option shows its
     // lock (root_locked, the label row's ic_lock) and, selected, the locked panel (root_tell_locked_*: 開放条件が未達成です, the
     // key, 入手方法) instead of the reply; it cannot be picked
@@ -682,6 +712,11 @@ export class Player extends EventTarget {
       }
     }
     sides.forEach((side, i) => side?.find('txt_tell')?.text?.set(options[i] || ''));
+    // the language changed in the settings while the choice waits (shell.js)
+    this.drawChoice = () => line.branch_list.map(branchText).forEach((b, i) => {
+      sides[i]?.find('txt_tell')?.text?.set(optionOf(b) || '');
+      large[i]?.find('txt_tell')?.text?.set(replyOf(b) || '');
+    });
     sides.forEach((side, i) => {
       const lk = isLocked(i);
       const rl = side?.find('root_locked');
@@ -696,7 +731,7 @@ export class Player extends EventTarget {
         row.view.addChild(side.lockIcon);
       }
       if (side?.lockIcon) {
-        side.lockIcon.visible = lk;
+        side.lockIcon.visible = lk && !tt?.words;        // a translated label fills the row: the lock badge over it says it
         const w = lk && tt?.lay ? tt.measure(tt.lay.lines[0] || '', tt.lay.size) : 0;
         side.lockIcon.position.set(row.rect.w / 2 - w / 2 - 40, (row.rect.h - 37) / 2);
       }
@@ -729,6 +764,9 @@ export class Player extends EventTarget {
           one?.find('txt_ex_01')?.text?.set(`${lk.name}を入手する`);
           one?.find('txt_obtain_title')?.text?.set('入手方法');              // adv_how_to_get_txt
           one?.find('txt_obtain_ex')?.text?.set(lk.how.replace(/\s+/g, ' '));
+          // translated: the way to obtain it on lines of its own under its title, both at one size (the row held one line)
+          one?.find('txt_obtain_title')?.text?.setWordsBox({ w: 820, c: { m_enableWordWrapping: 0, m_fontSize: 26 } });
+          one?.find('txt_obtain_ex')?.text?.setWordsBox({ x: -140, y: 34, w: 820, h: 72, c: { m_enableWordWrapping: 1, m_fontSizeMax: 26, m_fontSizeMin: 18, m_textAlignment: 257 } });
         }
       }
       l?.show(false);
@@ -738,7 +776,7 @@ export class Player extends EventTarget {
     this.choose.show(true);
     // a route choice announces itself with the 分岐発生 banner (adv_appearance_branch)
     // entry, then the pulse (loop_entry once, loop repeating) until the handle is pressed; again after a press let go of.
-    // While waiting, the slider's <<< / >>> arrows shimmer continuously (adv_slider_base_loop), and locked choices pulse.
+    // While waiting, the slider's <<< / >>> arrows shimmer continuously (adv_slider_base_loop).
     let bannerPlayed = false;
     let sliderLoop = { stop: false };
     let lockLoops = [];
@@ -757,7 +795,8 @@ export class Player extends EventTarget {
         if (!rl) return;
         const ll = { stop: false };
         lockLoops.push(ll);
-        (async () => { while (!ll.stop && token === this.token) await animate(rl, 'adv_locked_locked', ll, { realtime: true, noSkip: true }); })();
+        // one frame, no length: applied once (in a loop it never yielded, and every choice with a locked option froze the page)
+        animate(rl, 'adv_locked_locked', ll, { realtime: true, noSkip: true });
       });
       if (!banner) return;
       const p = pulse = { stop: false };
@@ -918,7 +957,7 @@ export class Player extends EventTarget {
       const down = e => {
         if (hold || busy || e.data.button === 2 || this.backlog?.isOpen || this.blockInput?.()) return;
         const p = at(e);
-        if (p.y > 1920 - 260) return;                 // the menu row (onTap)
+        if (p.y > FH - 260) return;                 // the menu row (onTap)
         hold = { x0: p.x, y0: p.y, released: false, cancel: false };
         busy = true;
         stopGlow = this.handleGlow(handle);
@@ -1176,19 +1215,29 @@ export class Player extends EventTarget {
     // cover the full 3:4 width with a synchronously valid black cover on frame 0 so img_bg never flashes uncovered.
     const bgUrl = `/ui/adv_start_bg_${/IF/.test(section.route) ? 'if' : 'normal'}_01.png`;
     const [card, bgTex] = await Promise.all([
-      instantiate('adv_scene_start_ui', 1080, 1920, null, true),
+      instantiate('adv_scene_start_ui', 1080, FH, null, true),
       PIXI.Texture.fromURL(bgUrl).catch(() => null),
       loadClip('adv_scene_start_ui_entry_01'),
     ]);
     if (token !== this.token || this.holdSkip) { card.view.destroy({ children: true }); return; }
     card.find('root_txt_scene')?.show(false);
     // first character in pink (sampled from the recordings, 05 16:35)
-    const title = meta.name.replace(/\[♪\]/g, '');
+    const title = uiText(meta.name.replace(/\[♪\]/g, ''));
     card.find('txt_title')?.text?.set(`<color=#F098F8>${title[0]}</color>${title.slice(1)}`);
+    // a long translated title on two or three lines, from the same top edge down
+    const big = card.find('txt_title')?.text;
+    if (big?.words && big.lay.size < 84) big.setWordsBox({ h: 240, c: { m_enableWordWrapping: 1, m_fontSizeMax: 96 } });
     card.find('txt_sub')?.text?.set(section.route || '本編');
     // the prefab's texture is the IF one; the main route uses adv_start_bg_normal_01
     const bg = card.find('img_bg');
-    if (bg?.image) bg.image.texture = bgTex || PIXI.Texture.from(bgUrl);
+    if (bg?.image) {
+      bg.image.texture = bgTex || PIXI.Texture.from(bgUrl);
+      const tall = (H / K) / 1920, { width, height } = bg.image;      // over the whole of a taller screen
+      if (tall > 1) {
+        bg.image.width = width * tall; bg.image.height = height * tall;
+        bg.image.position.set(-width * (tall - 1) / 2, -height * (tall - 1) / 2 - SAFE_TOP / K / 2);
+      }
+    }
     const black = card.find('img_black');
     if (black?.image) {
       const fullW = Math.max(1440, W / (this.gui.view.scale.x || 1));
@@ -1196,7 +1245,8 @@ export class Player extends EventTarget {
       black.image.texture = PIXI.Texture.WHITE;
       black.image.tint = 0x000000;
       black.image.width = fullW;
-      black.image.height = 1920;
+      black.image.height = FH + SAFE_TOP / K;
+      if (SAFE_TOP) black.view.y -= SAFE_TOP / K;
       black.image.alpha = 1;
     }
     for (const k of ['txt_title', 'txt_sub']) { const n = card.find(k); if (n?.text) n.text.view.alpha = 0; }
@@ -1263,7 +1313,7 @@ export class Player extends EventTarget {
     const st = this.stage;
     for (const p of Object.values(this.panels)) p.show(false);
     const meta = this.movies.get(line.video);
-    const subs = this.videos.get(line.video)?.command_list || [];
+    const subs = movieText(line.video, this.videos.get(line.video)?.command_list || []);
     const subText = this.subtitle ||= this.makeSubtitle();
     subText.view.visible = true;
     this.menu.show(false);                       // the game hides LOG/AUTO/SPEED during clips
@@ -1280,8 +1330,7 @@ export class Player extends EventTarget {
         if (token !== this.token || !st.movie) { resolve(); return false; }
         const ms = video.currentTime * 1000;
         while (i < subs.length && subs[i].timeline_ms <= ms) {
-          const c = subs[i++];
-          subText.set((c.speaker ? `（${c.speaker}）\n` : '') + c.serif);
+          subText.set(subs[i++].text);
         }
       });
     });
@@ -1295,7 +1344,8 @@ export class Player extends EventTarget {
   makeSubtitle() {
     const t = new TMPText({ m_fontAsset: { ref: 'FOT-NewRodinProN-DB SDF' }, m_fontSize: 30, m_textAlignment: 258,
                             m_fontColor: { r: 1, g: 1, b: 1 }, m_enableWordWrapping: 1 }, W - 120, 120);
-    t.view.position.set(60, 940 * REC);
+    t.view.position.set(60, 940 * REC + PANEL_Y);
+    t.setWordsBox({ y: 26 });                    // a translation clear of the picture's lower edge, where a light scene hid half a line
     this.uiLayer.addChild(t.view);
     return t;
   }
