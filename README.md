@@ -25,8 +25,6 @@ Başka bir program kurmak gerekmez. macOS ve Linux'ta Node.js ile `node serve.mj
 
 Yeni sürümlerde çoğu zaman yalnızca küçük APK'yı üzerine kurman yeter; kayıtların kalır. Uygulamayı kaldırırsan kayıtların da silinir, önce **Ayarlar > Hikâye > Dosyaya Kaydet** ile yedek al.
 
-Tek dosya istersen `Rezelos-Turkce-Android-tek.apk` her şeyi içerir, ama 2,1 GB olduğu için kurulması dakikalar sürebilir.
-
 ### iPhone
 Uygulaması yok ve denenmedi.
 
