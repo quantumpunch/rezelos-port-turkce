@@ -65,7 +65,7 @@ adresi telefonda Chrome ile aç. Bunu yalnızca güvendiğin bir ağda (ev) kull
 macOS / Linux: Node.js kuruluysa bu klasörde "node serve.mjs" yaz,
 sonra Chrome'da http://127.0.0.1:5180/ adresini aç.
 
-Türkçe sürüm: https://github.com/quantumpunch/rezelos-port
+Türkçe sürüm: https://github.com/quantumpunch/rezelos-port-turkce
 Çeviri yapay zekâ yardımıyla yapıldı ve tamamı henüz gözden geçirilmedi. Yanlış bulduğun
 yerleri o sayfadan bildirebilirsin.
 
